@@ -90,10 +90,10 @@ func TestResultsRerun(t *testing.T) {
 func TestResultsMaskSecrets(t *testing.T) {
 	key := "AIza" + strings.Repeat("Sy4", 11) + "Ab"
 	r := inventory(t, analyze.Filter{},
-		`{"url":"https://a.example.com/?key=`+key+`","status_code":302,"location":"/login?apiKey=`+key+`","tech":["PHP"]}`,
-		`{"url":"https://a.example.com/?n=1&key=`+key+`","status_code":302,"location":"/login?apiKey=`+key+`","tech":["PHP"]}`)
+		`{"url":"https://a.example.com/?key=`+key+`","status_code":200,"tech":["PHP"]}`,
+		`{"url":"https://a.example.com/?n=1&key=`+key+`","status_code":200,"tech":["PHP"]}`)
 	files := results(t, t.TempDir(), r)
-	if files["php-urls.txt"] != "https://a.example.com/?[masked]\n" || files["secrets-urls.txt"] == "" {
+	if files["php-urls.txt"] != "https://a.example.com/\n" || files["secrets-urls.txt"] == "" {
 		t.Errorf("%q", files)
 	}
 	for name, text := range files {
@@ -114,5 +114,42 @@ func TestResultsLimitUnknownNames(t *testing.T) {
 	files := results(t, t.TempDir(), inventory(t, analyze.Filter{}, lines...))
 	if n := strings.Count(files["other-technologies-urls.txt"], "\n"); n != 50 {
 		t.Errorf("%d lines in the shared file", n)
+	}
+}
+
+// Keys are recognised by their form, whatever the parameter is called, and by
+// the parameter's name, whatever they look like.
+func TestKeysInQueryStrings(t *testing.T) {
+	for _, q := range []string{
+		"key=AIza" + strings.Repeat("Sy4", 11) + "Ab",
+		"id=AKIA" + strings.Repeat("Q7", 8),
+		"t=ghp_" + strings.Repeat("a1", 18),
+		"x=sk_" + "live_" + strings.Repeat("b2", 12),
+		"x=xoxb-" + strings.Repeat("c3", 8),
+		"client_secret=made0up1value",
+		"access_key=made0up1value",
+	} {
+		_, key, _ := strings.Cut(q, "=")
+		r := inventory(t, analyze.Filter{}, `{"url":"https://a.example.com/p?n=1&`+q+`","status_code":200,"tech":["PHP"]}`)
+		for _, format := range append([]string{URLs}, Formats...) {
+			if strings.Contains(renderResult(t, format, r), key) {
+				t.Errorf("%s: %s leaks the key", q, format)
+			}
+		}
+		if got := renderResult(t, URLs, r); got != "https://a.example.com/p\n" {
+			t.Errorf("%s: list %q", q, got)
+		}
+		if got := results(t, t.TempDir(), r)["php-urls.txt"]; got != "https://a.example.com/p\n" {
+			t.Errorf("%s: results %q", q, got)
+		}
+		var b strings.Builder
+		if err := Write(&b, URLs, r, Options{ShowSecrets: true}); err != nil || !strings.Contains(b.String(), key) {
+			t.Errorf("%s: -show-secrets hides the key: %q", q, b.String())
+		}
+	}
+	// An ordinary query stays as it is.
+	r := inventory(t, analyze.Filter{}, `{"url":"https://a.example.com/login?key=home&page=2","status_code":200,"title":"Login","tech":["PHP"]}`)
+	if got := renderResult(t, URLs, r); got != "https://a.example.com/login?key=home&page=2\n" {
+		t.Errorf("ordinary query: %q", got)
 	}
 }

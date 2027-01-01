@@ -79,7 +79,8 @@ one listed in `fingerprints.json` and leaves any others in place.
 Scope flags apply to the inventory. Finding filters do not, except in its lists of
 indicators.
 
-Secrets, and the query strings of URLs that hold them, are masked unless
+Keys and tokens in a query string are recognised by their form (AWS, Google, GitHub, Slack,
+Stripe, JWT) or by the name of the parameter, such as `api_key` or `client_secret`. Secrets, and the query strings of URLs that hold them, are masked unless
 `-show-secrets` is given.
 
 ## Configuration file

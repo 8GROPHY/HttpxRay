@@ -141,7 +141,8 @@ duplicates:
   category gets `-technology` added, as in `api-technology-urls.txt`.
 - Technologies that only httpx's CPE guess names are left out. They are in the
   [inventory](#technology-inventory) under `unconfirmed`.
-- If a secret was found on a URL, its query string is masked unless `-show-secrets` is given.
+- If a secret was found on a URL, the list holds the URL without its query string, so that other
+  tools can still read it. `-stdout urls` does the same. `-show-secrets` keeps the query.
 - A new run replaces the lists named in `_index.json` and nothing else. If a file of yours
   has the name of a list, HTTPXRay stops before it writes or deletes anything there.
 

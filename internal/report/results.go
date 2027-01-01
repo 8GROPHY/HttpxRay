@@ -12,8 +12,6 @@ import (
 	"time"
 
 	"github.com/8GROPHY/httpxray/internal/analyze"
-	"github.com/8GROPHY/httpxray/internal/model"
-	"github.com/8GROPHY/httpxray/internal/textutil"
 )
 
 const (
@@ -56,7 +54,6 @@ func urlLists(r *analyze.Result, opt Options) []*urlList {
 		l.Names = append(l.Names, name)
 		return l
 	}
-	link := func(a *model.Asset) string { return textutil.Clean(maskedLink(a.URL, a, opt)) }
 
 	categories := map[string]*urlList{}
 	for _, a := range r.Assets {
@@ -67,7 +64,7 @@ func urlLists(r *analyze.Result, opt Options) []*urlList {
 				l = put(slug(c), kindFinding, c)
 				categories[c] = l
 			}
-			l.urls = append(l.urls, link(a))
+			l.urls = append(l.urls, plainLink(a, opt))
 		}
 	}
 	if v := r.Inventory; v != nil {
@@ -89,7 +86,7 @@ func urlLists(r *analyze.Result, opt Options) []*urlList {
 			}
 			l := put(base, kindTechnology, u.Tech.Name)
 			for _, j := range u.Confirmed {
-				l.urls = append(l.urls, link(v.Assets[j].Asset))
+				l.urls = append(l.urls, plainLink(v.Assets[j].Asset, opt))
 			}
 		}
 	}
