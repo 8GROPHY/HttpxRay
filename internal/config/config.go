@@ -72,6 +72,7 @@ type Config struct {
 
 	Output struct {
 		Dir         string   `yaml:"dir"`
+		HTML        string   `yaml:"html"`
 		Name        string   `yaml:"name"`
 		Formats     []string `yaml:"formats"`
 		MaxPerGroup int      `yaml:"max_per_group"`

@@ -113,7 +113,7 @@ func writeText(w *bufio.Writer, r *analyze.Result, opt Options) error {
 			if i >= 10 {
 				break
 			}
-			t := c.Title
+			t := maskCluster(c, opt).Title
 			if t == "" {
 				t = "(no title)"
 			}

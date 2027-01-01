@@ -3,7 +3,7 @@
 ```text
 files ─> input.Reader ─> batches ─> workers ─────────────> aggregator ─> report
          detect format   raw        decode, normalise,     deduplicate,   json jsonl
-         gzip, UTF-16    records    match signatures       correlate,     csv txt
+         gzip, UTF-16    records    match signatures       correlate,     csv txt html
                                                            score, group
 ```
 
@@ -57,6 +57,11 @@ hostname vary in length but not in word count.
 **Scanned text is hostile.** Titles and headers are chosen by the remote site.
 They are stripped of control characters for the terminal and escaped for
 spreadsheets, and regular expressions run in linear time (RE2).
+
+**The HTML report is one inert file.** `html/template` escapes the page, and the script adds
+data only as text nodes. The policy in the page allows that one script by its hash. Charts
+are plain HTML and need no library. Aggregates are computed in Go over the whole result;
+only the searchable tables are embedded as data, with a limit.
 
 **Fingerprinting is a second engine, not a second matcher.** Catalogue entries are
 compiled into rules for the same signature engine, so they share its matchers and

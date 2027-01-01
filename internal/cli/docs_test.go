@@ -47,7 +47,7 @@ func TestEveryFlagIsDocumented(t *testing.T) {
 			t.Errorf("README.md does not list -%s", n)
 		}
 	}
-	for _, m := range regexp.MustCompile("(?m)^### `-([a-z-]+)`$").FindAllStringSubmatch(ref, -1) {
+	for _, m := range regexp.MustCompile("(?m)^### `-([a-zA-Z-]+)`$").FindAllStringSubmatch(ref, -1) {
 		if shown[m[1]] == 0 {
 			t.Errorf("docs/cli.md describes -%s, which does not exist", m[1])
 		}

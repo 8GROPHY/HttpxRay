@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- `-oT report.html` writes a self-contained HTML report: summary, charts and statistics on
+  findings, responses, targets and technologies, and tables to search, sort and filter.
+- The JSON and text reports mask secrets in groups of identical responses too.
+
 ## 0.3.0
 
 - `-fingerprint` fingerprints httpx output files on their own: it prints the technology

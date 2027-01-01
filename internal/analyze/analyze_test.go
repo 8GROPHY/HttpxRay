@@ -343,3 +343,22 @@ func TestInventory(t *testing.T) {
 		}
 	}
 }
+
+func TestTargets(t *testing.T) {
+	o := options(t)
+	o.Targets = true
+	r := run(t, o, file("sample.jsonl"), file("sample.txt"))
+	assets, statuses, live := 0, 0, 0
+	for i, x := range r.Targets {
+		assets, live = assets+x.Assets, live+x.Live
+		for _, n := range x.Status {
+			statuses += n
+		}
+		if x.Hosts < 1 || x.Hosts > x.Assets || (i > 0 && x.Assets > r.Targets[i-1].Assets) {
+			t.Errorf("target %+v", x)
+		}
+	}
+	if len(r.Targets) != r.Summary.Domains || assets != r.Summary.Assets || statuses != assets || live != r.Summary.ByClass["live"] {
+		t.Errorf("%d targets with %d assets, %d statuses, %d live; summary %+v", len(r.Targets), assets, statuses, live, r.Summary)
+	}
+}

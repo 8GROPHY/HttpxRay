@@ -93,7 +93,7 @@ statistics and lists of vulnerability and data exposure indicators. See
 
 ## Reports
 
-A text report to read, CSV for spreadsheets, and JSON and JSONL for programs. See
+An [HTML report](output.md#html) with statistics and charts, a text report to read, CSV for spreadsheets, and JSON and JSONL for programs. See
 [report formats](output.md). Secrets are masked in all of them, formulas in CSV cells
 are disarmed, and control characters from scanned pages are removed.
 

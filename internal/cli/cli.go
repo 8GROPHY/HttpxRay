@@ -54,6 +54,7 @@ Usage:
 Examples:
   httpxray scan.jsonl
   httpxray -o report scan.jsonl
+  httpxray -oT report.html scan.jsonl
   httpxray -fingerprint scan.jsonl
   httpxray -min-severity medium -domain example.com scan.jsonl.gz
   httpxray -stdout jsonl -severity high,critical scan.jsonl | jq .url

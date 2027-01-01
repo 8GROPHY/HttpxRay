@@ -23,8 +23,9 @@ func result() *analyze.Result {
 	b := &model.Asset{URL: "https://b.example.com/?access_token=SUPERSECRETVALUE", Host: "b.example.com", Root: "example.com", StatusCode: 302, Class: "redirect", Score: 50,
 		Location: "https://c.example.com/#SUPERSECRETVALUE", Secrets: []string{"SUPERSECRETVALUE"}, Findings: []model.Finding{{Rule: sec, Field: "path", Evidence: "\x00SUPERSECRETVALUE"}}}
 	return &analyze.Result{
-		Summary: analyze.Summary{Records: 2, Assets: 2, Findings: 2, FlaggedAssets: 2, Groups: 2, BySeverity: map[string]int{"high": 1, "critical": 1}},
-		Assets:  []*model.Asset{a, b},
+		Summary:  analyze.Summary{Records: 2, Assets: 2, Findings: 2, FlaggedAssets: 2, Groups: 2, BySeverity: map[string]int{"high": 1, "critical": 1}},
+		Assets:   []*model.Asset{a, b},
+		Clusters: []analyze.Cluster{{Domain: "example.com", Count: 2, Title: "key SUPERSECRETVALUE", Example: b.URL, Secrets: b.Secrets}},
 		Groups: []analyze.Group{{Rule: sec, Domain: "example.com", Hits: []analyze.Hit{{Asset: b, Finding: &b.Findings[0]}}},
 			{Rule: rule, Domain: "example.com", Hits: []analyze.Hit{{Asset: a, Finding: &a.Findings[0]}}}},
 	}
@@ -41,7 +42,7 @@ func render(t *testing.T, format string, opt Options) string {
 }
 
 func TestSecretsAreMasked(t *testing.T) {
-	for _, f := range Formats {
+	for _, f := range append([]string{"html"}, Formats...) {
 		if out := render(t, f, Options{}); strings.Contains(out, "SUPERSECRET") {
 			t.Errorf("%s leaks the secret:\n%s", f, out)
 		}

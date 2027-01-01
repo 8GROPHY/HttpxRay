@@ -171,6 +171,18 @@ httpxray -workers 2 testdata/sample.jsonl
 httpxray -o report testdata/sample.jsonl
 ```
 
+### `-oT`
+
+`-oT FILE` writes an [HTML report](output.md#html) with statistics and charts on the
+findings, the scan and its targets. The name must end in `.html` or `.htm`, so that a
+forgotten name cannot overwrite a scan. It works alone or together with `-o`, and filters
+apply. [`output.html`]
+
+```sh
+httpxray -oT report.html testdata/sample.jsonl
+httpxray -o report -oT report/summary.html testdata/sample.jsonl
+```
+
 ### `-name`
 
 Base name of the report files, `httpxray` by default. Use it to keep several reports
@@ -435,7 +447,7 @@ httpxray -fingerprint -fingerprint-files examples/fingerprints/custom.yaml testd
 
 ### `-no-fingerprints`
 
-With `-o`, skips the technology inventory. Runs faster and needs less memory. It
+Leaves the technology inventory out of `-o` and `-oT`. Runs faster and needs less memory. It
 cannot be combined with `-fingerprint`. [`fingerprint.enabled`]
 
 ```sh

@@ -15,6 +15,17 @@ type Result struct {
 	// Inventory is nil unless fingerprinting was asked for. Finding filters do
 	// not apply to it.
 	Inventory *Inventory
+	// Targets is nil unless asked for. Finding filters do not apply to it.
+	Targets []Target // most assets first
+}
+
+// Target counts what was seen on one registrable domain.
+type Target struct {
+	Domain string
+	Assets int
+	Hosts  int
+	Live   int    // assets that served a real page
+	Status [6]int // by first digit of the status code; 0 is no response
 }
 
 // Summary counts what went in and what came out.
@@ -68,4 +79,6 @@ type Cluster struct {
 	Title   string `json:"title,omitempty"`
 	Server  string `json:"webserver,omitempty"`
 	Example string `json:"example"`
+
+	Secrets []string `json:"-"` // sensitive text found on the example, for masking
 }

@@ -72,6 +72,7 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.String("config", "", "read settings from this YAML `file`; flags override it")
 	fs.BoolVar(&fpOnly, "fingerprint", false, "only fingerprint the files: print the technology report, or write it with -o")
 	fs.StringVar(&cfg.Output.Dir, "o", cfg.Output.Dir, "write reports to this `directory`")
+	fs.StringVar(&cfg.Output.HTML, "oT", cfg.Output.HTML, "write an HTML report with statistics and charts to this `file`, e.g. report.html")
 	fs.StringVar(&cfg.Output.Name, "name", cfg.Output.Name, "base `name` of the report files")
 	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt (default all)")
 	fs.StringVar(&stdout, "stdout", "", "print one report `format` instead of the text summary")
@@ -108,7 +109,7 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.BoolVar(&noBuiltin, "no-builtin", !cfg.Signatures.Builtin, "do not load the built-in signatures")
 	fs.BoolVar(&noOutliers, "no-outliers", !cfg.Analysis.Outliers, "skip the outlier analysis")
 	fs.BoolVar(&noOrigins, "no-origins", !cfg.Analysis.Origins, "skip the exposed-origin analysis")
-	fs.BoolVar(&noFP, "no-fingerprints", !cfg.Fingerprint.Enabled, "with -o, do not write the technology inventory")
+	fs.BoolVar(&noFP, "no-fingerprints", !cfg.Fingerprint.Enabled, "leave the technology inventory out of -o and -oT")
 	list(&cfg.Fingerprint.Modules, "fingerprint-modules", "fingerprint `modules` to run: tech,server,rules,network,wordpress,cpe (default all)")
 	list(&cfg.Fingerprint.Paths, "fingerprint-files", "add technology catalogue `files` or directories")
 	fs.Usage = func() {
@@ -138,7 +139,14 @@ func (a *app) analyze(args []string) (int, error) {
 		}
 		noFP = false
 	}
-	if (cfg.Output.Dir != "" || fpOnly) && !noFP {
+	if cfg.Output.HTML != "" {
+		// Also catches "-oT scan.jsonl", which would overwrite the scan.
+		if ext := strings.ToLower(filepath.Ext(cfg.Output.HTML)); ext != ".html" && ext != ".htm" {
+			return 0, usagef("-oT needs the name of the report, ending in .html, but got %q", cfg.Output.HTML)
+		}
+		opt.Targets = true
+	}
+	if (cfg.Output.Dir != "" || cfg.Output.HTML != "" || fpOnly) && !noFP {
 		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
 			return 0, err
 		}
@@ -225,12 +233,22 @@ func (a *app) analyze(args []string) (int, error) {
 			written = append(written, fmt.Sprintf("%s (%s files, start with report.txt)", dir, report.Number(n)))
 		}
 	}
+	if cfg.Output.HTML != "" {
+		if err := os.MkdirAll(filepath.Dir(cfg.Output.HTML), 0o755); err != nil {
+			return 0, err
+		}
+		if err := report.WriteFile(cfg.Output.HTML, "html", res, ropt); err != nil {
+			return 0, err
+		}
+		written = append(written, cfg.Output.HTML)
+	}
+	brief := cfg.Output.Dir != "" || cfg.Output.HTML != ""
 	switch {
 	case fpOnly && (stdout != "" || !quiet):
 		format := stdout
 		if format == "" {
 			format = "txt"
-			ropt.Color, ropt.Brief = !noColor && isTerminal(a.out), cfg.Output.Dir != ""
+			ropt.Color, ropt.Brief = !noColor && isTerminal(a.out), brief
 		}
 		if err := report.WriteFingerprint(a.out, format, res, ropt); err != nil {
 			return 0, err
@@ -241,7 +259,7 @@ func (a *app) analyze(args []string) (int, error) {
 		}
 	case !quiet:
 		ropt.Color = !noColor && isTerminal(a.out)
-		if cfg.Output.Dir != "" {
+		if brief {
 			ropt.MaxGroups, ropt.MaxPerGroup = 15, 3
 		}
 		if err := report.Write(a.out, "txt", res, ropt); err != nil {

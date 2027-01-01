@@ -429,10 +429,10 @@ func (g *aggregator) add(p processed) {
 		c := g.clusters[e.fp]
 		if c == nil {
 			c = &clusterInfo{sample: Cluster{Domain: g.roots.names[e.root], Status: a.StatusCode, Class: a.Class,
-				Title: a.Title, Server: a.WebServer, Example: a.URL}}
+				Title: a.Title, Server: a.WebServer, Example: a.URL, Secrets: a.Secrets}}
 			g.clusters[e.fp] = c
 		} else if c.stale || a.URL < c.sample.Example { // independent of input order
-			c.sample.Example, c.sample.Title, c.stale = a.URL, a.Title, false
+			c.sample.Example, c.sample.Title, c.sample.Secrets, c.stale = a.URL, a.Title, a.Secrets, false
 		}
 		c.count++
 	}
@@ -445,6 +445,11 @@ func (g *aggregator) finish() *Result {
 	perRoot := make([]int, len(g.roots.names))
 	perTech := make([]int, len(g.techSets.names))
 	responses := 0
+	var targets []Target
+	var hosts map[uint64]struct{}
+	if g.opt.Targets {
+		targets, hosts = make([]Target, len(g.roots.names)), map[uint64]struct{}{}
+	}
 	for h, e := range g.seen {
 		if e.qual == 1 {
 			// A bare hostname adds nothing once a response for it is known.
@@ -462,6 +467,22 @@ func (g *aggregator) finish() *Result {
 		s.Assets++
 		perRoot[e.root]++
 		perTech[e.tech]++
+		if targets != nil {
+			t := &targets[e.root]
+			t.Assets++
+			if _, ok := hosts[e.host]; !ok { // a host has only one registrable domain
+				hosts[e.host] = struct{}{}
+				t.Hosts++
+			}
+			if g.classes.names[e.class] == model.ClassLive {
+				t.Live++
+			}
+			if d := e.status / 100; d >= 1 && d <= 5 {
+				t.Status[d]++
+			} else {
+				t.Status[0]++
+			}
+		}
 		st := "none"
 		if e.status > 0 {
 			st = strconv.Itoa(int(e.status))
@@ -516,7 +537,25 @@ func (g *aggregator) finish() *Result {
 		}
 		a.Score = score(a, mass >= g.opt.MassClusterAssets)
 	}
-	return (&Result{Summary: *s, Inventory: inventory}).build(assets, g)
+	return (&Result{Summary: *s, Inventory: inventory, Targets: g.targets(targets)}).build(assets, g)
+}
+
+// targets names the domains, which were counted by number, and sorts them.
+func (g *aggregator) targets(list []Target) []Target {
+	out := list[:0]
+	for i, t := range list {
+		if t.Assets > 0 {
+			t.Domain = g.roots.names[i]
+			out = append(out, t)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Assets != out[j].Assets {
+			return out[i].Assets > out[j].Assets
+		}
+		return out[i].Domain < out[j].Domain
+	})
+	return out
 }
 
 func (r *Result) build(assets []*model.Asset, g *aggregator) *Result {
