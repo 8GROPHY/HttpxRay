@@ -65,7 +65,8 @@ all analysis and before filtering means that filters cannot make an old finding 
 **The HTML report is one inert file.** `html/template` escapes the page, and the script adds
 data only as text nodes. The policy in the page allows that one script by its hash. Charts
 are plain HTML and need no library. Aggregates are computed in Go over the whole result;
-only the searchable tables are embedded as data, with a limit.
+only the searchable lists are embedded as data, with a limit. Each view and its filters are a
+location hash, so that links in the page, bookmarks and the Back button need no other state.
 
 **Fingerprinting is a second engine, not a second matcher.** Catalogue entries are
 compiled into rules for the same signature engine, so they share its matchers and

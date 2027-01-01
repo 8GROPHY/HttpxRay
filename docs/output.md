@@ -61,35 +61,47 @@ notes application loads.
 ## HTML
 
 `-o DIR` writes one page for people to `DIR/httpxray.html`, and `-oT report.html` writes
-only that page. The sample scan in this repository gives
-this:
+only that page. The sample scan in this repository gives this:
 
-<img src="../assets/html-report.png" width="760" alt="Summary section of the HTML report for a synthetic scan">
+<img src="../assets/html-report.png" width="760" alt="Overview of the HTML report for a synthetic scan">
 
-| Section | Content |
+The menu on the left opens one view at a time:
+
+| View | Content |
 | --- | --- |
-| Summary | Key figures, key points in words, findings by severity, and the 12 assets to look at first |
-| Findings | Findings by category and severity, the distribution of scores, and every rule that matched with its meaning and next step |
+| Overview | Findings by severity, key figures, the assets to start with (each for a different reason), the domains to focus on and the kinds of issue |
+| Issues | Every rule that matched, once, with its meaning, next step, best examples and number of assets and domains |
+| Assets | Assets with findings, best score first, with the evidence for each finding |
+| Domains | Your targets with findings by severity, assets, live pages, top score and how they answered |
 | Changes | Only with `-baseline`: counts, and every new or changed asset with its earlier answer |
-| Scan results | Status codes, kinds of response, how records became assets, how complete the httpx data is, and the largest groups of identical responses |
-| Targets | The largest domains, those with the most serious findings, and a table of all domains with hosts, assets, responses, findings and top score |
-| Technology | Technologies, categories, web servers, CDN or WAF coverage and ports, and a table of all technologies with versions |
-| Assets | Every asset with findings, with search, filters and the evidence for each finding |
+| Technology | Technologies with versions, ports, web servers and CDN or WAF coverage |
+| Scan details | Status codes, kinds of response, scores, duplicates and scope, groups of identical responses, and how complete the httpx data is |
+| How to read this | What severity, confidence, score and the marks mean |
 
-Select a domain, or "Show its assets" on a rule, to see only the assets behind it. The
-page follows the light or dark setting of your system, and it prints.
+**Find something.** Each list has a search field, filters and sortable columns. The severity
+buttons show how many entries match and can be combined. Select an entry to see its details
+beside the list, then go on with "Next" or the `J` and `K` keys. `/` goes to the search field
+and `Esc` closes the details.
 
-Tick "Checked" on an asset once you have looked at it, and use "Show" to see what is left.
-The marks are kept in your browser's storage as short hashes. They carry over to later
-reports, and an asset counts as unchecked again when its findings change. "Copy all shown
-addresses" copies the filtered list.
+**Follow a lead.** An issue or a domain opens its assets with one button. The view and its
+filters are part of the page's address, so the browser's Back button and bookmarks work.
+
+**Work through a list.** Tick "Checked" on an asset once you have looked at it, and set "Show"
+to "Not checked yet" to see what is left. The marks are kept in your browser's storage as short
+hashes. They carry over to later reports, and an asset counts as unchecked again when its
+findings change. "Copy addresses" copies the filtered list.
+
+**Adjust it.** Choose compact rows, a light or dark theme and the number of rows per page; your
+browser remembers them. The page works with a keyboard and a screen reader, fits a phone, and
+prints every view.
 
 - **Nothing is loaded.** Styles, script and data are inside the file, and a content
   security policy blocks everything else. Addresses are text, not links, because browsers
   may look up linked hosts on their own. Use the copy buttons.
 - **Scanned text stays text.** Titles and headers cannot add markup or script to the page.
-- **Large scans.** Figures and charts always count everything. The tables in the page stop
-  at the 10,000 highest-scoring assets, 20,000 domains and 5,000 technologies, and say so.
+- **Large scans.** Figures and charts always count everything. The list of assets holds the
+  10,000 with the highest scores, and examples of every issue and of up to 5,000 more domains.
+  Other lists stop at 20,000 domains and 5,000 technologies. The page says when a list is cut.
   The JSON and CSV reports are complete.
 - **Without the inventory.** `-no-fingerprints` leaves out most of the technology section
   and saves time and memory.

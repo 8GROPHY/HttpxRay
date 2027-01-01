@@ -10,159 +10,158 @@
 <style>{{.Style}}</style>
 </head>
 <body>
-{{define "mark"}}<svg class="mark" viewBox="0 0 64 64" width="44" height="44" aria-hidden="true"><clipPath id="mt"><rect width="64" height="32"/></clipPath><clipPath id="mb"><rect y="32" width="64" height="32"/></clipPath><path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="#EAF0F4" clip-path="url(#mt)"/><path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="none" stroke="#7F97AD" stroke-width="2" stroke-linejoin="round" clip-path="url(#mb)"/><rect x="5" y="30.5" width="54" height="3" rx="1.5" fill="#FFB224"/></svg>{{end}}
+{{define "mark"}}<svg class="mark" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true"><clipPath id="mt"><rect width="64" height="32"/></clipPath><clipPath id="mb"><rect y="32" width="64" height="32"/></clipPath><path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="#EAF0F4" clip-path="url(#mt)"/><path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="none" stroke="#7F97AD" stroke-width="2" stroke-linejoin="round" clip-path="url(#mb)"/><rect x="5" y="30.5" width="54" height="3" rx="1.5" fill="#FFB224"/></svg>{{end}}
 {{define "bars"}}<ul class="bars">{{range .}}
-<li{{if .Tip}} data-tip="{{.Label}}: {{.Tip}}" tabindex="0"{{end}}><span class="bl">{{.Label}}{{if .Note}} <small>{{.Note}}</small>{{end}}</span><span class="bt"><span class="bf {{.Class}}" style="width:{{.Width}}%">{{range .Parts}}<i class="{{.Class}}" style="flex-grow:{{.Value}}"></i>{{end}}</span></span><span class="bv">{{n .Value}}</span></li>{{end}}
+<li{{if .Tip}} title="{{.Label}}: {{.Tip}}"{{end}}><span class="bl">{{if .Link}}<a href="#{{.View}}?{{.Key}}={{.Link}}">{{.Label}}</a>{{else}}{{.Label}}{{end}}{{if .Note}} <small>{{.Note}}</small>{{end}}</span><span class="bt"><span class="bf {{.Class}}" style="width:{{.Width}}%">{{range .Parts}}<i class="{{.Class}}" style="flex-grow:{{.Value}}"></i>{{end}}</span></span><span class="bv">{{n .Value}}</span></li>{{end}}
 </ul>{{end}}
-{{define "split"}}<div class="split" aria-hidden="true">{{range .}}<i class="{{.Class}}" style="flex-grow:{{.Value}}" data-tip="{{.Name}}: {{n .Value}}"></i>{{end}}</div>{{end}}
+{{define "split"}}<div class="split" aria-hidden="true">{{range .}}<i class="{{.Class}}" style="flex-grow:{{.Value}}" title="{{.Name}}: {{n .Value}}"></i>{{end}}</div>{{end}}
 {{define "legend"}}<ul class="legend">{{range .}}<li><i class="{{.Class}}"></i><span>{{.Name}}</span><b>{{n .Value}}</b><small>{{printf "%.1f" .Share}}%</small></li>{{end}}</ul>{{end}}
-<header class="top">
-<div class="wrap">
-{{template "mark"}}
-<div class="id"><h1>Reconnaissance report</h1>
-<p>HTTPXRay{{if .Version}} {{.Version}}{{end}} · {{.Date}}{{range $i, $f := .Files}}{{if lt $i 3}} · {{$f.Name}}{{end}}{{end}}{{if gt (len .Files) 3}} and more{{end}}</p></div>
-<div class="act"><button type="button" id="theme" hidden>Switch theme</button><button type="button" id="print" hidden>Print or save as PDF</button></div>
+{{define "sev"}}<span class="sev sev-{{.}}"><i></i>{{label .}}</span>{{end}}
+<a class="skip" href="#overview">Skip to the report</a>
+<header class="side">
+<div class="brand">{{template "mark"}}<div><b>HTTPXRay</b><span>{{.Date}}</span></div><button type="button" id="menu" aria-expanded="false" aria-controls="nav" hidden>Menu</button></div>
+<nav id="nav" aria-label="Report">
+<a href="#overview"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.5 2.5h4.5v6h-4.5zM9 2.5h4.5v3.5h-4.5zM9 8h4.5v5.500h-4.500zM2.500 10.500h4.500v3h-4.500z"/></svg><b>Overview</b></a>
+<a href="#issues"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2 14.500 13.500h-13zM8 6.500v3.500M8 11.700v.1"/></svg><b>Issues</b> <span>{{n (len .Data.Rules)}}</span></a>
+<a href="#assets"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.500 3h11v4h-11zM2.500 9h11v4h-11zM5 5h.1M5 11h.1"/></svg><b>Assets</b> <span>{{n .FlaggedTotal}}</span></a>
+<a href="#domains"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12M2 8h12M8 2c-4 4-4 8 0 12c4-4 4-8 0-12"/></svg><b>Domains</b> <span>{{n .S.Domains}}</span></a>
+{{if .S.Changes}}<a href="#changes"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.500 5.500h10M9.500 2.500l3 3-3 3M13.500 10.500h-10M6.500 7.500l-3 3 3 3"/></svg><b>Changes</b> <span>{{n .ChangesTotal}}</span></a>
+{{end}}<a href="#technology" class="gap"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2 14 5 8 8 2 5zM2 8l6 3 6-3M2 11l6 3 6-3"/></svg><b>Technology</b>{{if .TechsTotal}} <span>{{n .TechsTotal}}</span>{{end}}</a>
+<a href="#scan"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M2.500 13.500v-5M6.200 13.500v-11M9.800 13.500v-7M13.500 13.500v-9"/></svg><b>Scan details</b></a>
+<a href="#help"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path d="M8 2a6 6 0 1 0 0 12a6 6 0 1 0 0-12M6.300 6.300c.3-2.300 3.800-2 3.400.3c-.2 1-1.700 1.200-1.700 2.400M8 11.200v.1"/></svg><b>How to read this</b></a>
+</nav>
+<div class="tools" id="tools" hidden>
+<button type="button" id="dense" aria-pressed="false">Compact rows</button>
+<button type="button" id="theme">Dark theme</button>
+<button type="button" id="print">Print or save as PDF</button>
 </div>
 </header>
-<nav aria-label="Sections"><div class="wrap"><a href="#summary">Summary</a><a href="#findings">Findings</a>{{if .S.Changes}}<a href="#changes">Changes</a>{{end}}<a href="#scan">Scan results</a><a href="#targets">Targets</a><a href="#technology">Technology</a><a href="#assets">Assets</a><a href="#about">About</a></div></nav>
-<main class="wrap">
+<main id="main">
 
-<section id="summary">
-<h2>Summary</h2>
-<dl class="tiles">
-<div><dt>Critical and high findings</dt><dd>{{n .Urgent}}</dd><dd class="sub">on {{count .UrgentAssets "asset"}}</dd></div>
-<div><dt>All findings</dt><dd>{{n .S.Findings}}</dd><dd class="sub">on {{count .S.FlaggedAssets "asset"}}</dd></div>
-<div><dt>Unique assets</dt><dd>{{n .S.Assets}}</dd><dd class="sub">from {{count .S.Records "record"}}</dd></div>
-<div><dt>Live pages</dt><dd>{{n .Live}}</dd><dd class="sub">{{pct .Live .S.Assets}} of assets</dd></div>
-<div><dt>Domains</dt><dd>{{n .S.Domains}}</dd><dd class="sub">{{if .Hosts}}{{count .Hosts "host"}}{{end}}</dd></div>
-{{if .HasInventory}}<div><dt>IP addresses</dt><dd>{{n .IPs}}</dd><dd class="sub">{{if .TechsTotal}}{{n .TechsTotal}} technologies seen{{end}}</dd></div>{{end}}
-</dl>
-<div class="cols">
-<div class="card"><h3>Key points</h3><ul class="points">{{range .Points}}<li>{{.}}</li>{{end}}</ul></div>
-<div class="card"><h3>Findings by severity</h3>{{if .Severity}}{{template "split" .Severity}}{{template "legend" .Severity}}{{else}}<p class="empty">No findings.</p>{{end}}
-<p class="note">Severity says how urgently to look. Nothing here was verified against a live target.</p></div>
-</div>
-{{if .First}}<div class="card"><h3>Look at these first</h3>
-<div class="scroll"><table><thead><tr><th class="num">Score</th><th>Severity</th><th>Asset</th><th class="num">Status</th><th>Why</th></tr></thead><tbody>
-{{range .First}}<tr><td class="num"><b>{{.Score}}</b></td><td><span class="sev"><i class="sev-{{.Severity}}"></i>{{label .Severity}}</span></td><td class="url">{{.URL}}{{if .Change}} <span class="flag new">{{.Change}}</span>{{end}}{{if .Title}}<small>{{.Title}}</small>{{end}}</td><td class="num">{{.Status}}</td><td>{{.Why}}</td></tr>
-{{end}}</tbody></table></div>
-<p class="note">The highest scores, with at most three assets per domain.</p></div>{{end}}
-</section>
-
-<section id="findings">
-<h2>Findings</h2>
+<section id="overview" aria-labelledby="h-overview">
+<h1 id="h-overview" tabindex="-1">{{if .Urgent}}{{n .Urgent}} critical and high findings on {{count .UrgentAssets "asset"}}{{else if .S.Findings}}No critical or high findings{{else}}No findings{{end}}</h1>
+<p class="lead">From {{count .S.Records "record"}}{{range $i, $f := .Files}}{{if lt $i 3}}{{if $i}},{{else}} in{{end}} {{$f.Name}}{{end}}{{end}}{{if gt (len .Files) 3}} and more{{end}}.</p>
+{{if .Severity}}{{template "split" .Severity}}<ul class="levels">{{range .Severity}}<li><a class="lv-{{.Key}}" href="#issues?sev={{.Key}}">{{template "sev" .Key}}<b>{{n .Value}}</b><small>{{printf "%.1f" .Share}}% of findings</small></a></li>{{end}}</ul>{{end}}
+{{if .S.Assets}}<dl class="stats">
+<div><dt>Assets</dt><dd>{{n .S.Assets}}</dd></div>
+<div><dt>With findings</dt><dd>{{n .S.FlaggedAssets}} <small>{{pct .S.FlaggedAssets .S.Assets}}</small></dd></div>
+<div><dt>Live pages</dt><dd>{{n .Live}} <small>{{pct .Live .S.Assets}}</small></dd></div>
+<div><dt>Domains</dt><dd>{{n .S.Domains}}</dd></div>
+{{if .Hosts}}<div><dt>Hosts</dt><dd>{{n .Hosts}}</dd></div>{{end}}
+{{if .HasInventory}}<div><dt>IP addresses</dt><dd>{{n .IPs}}</dd></div>{{end}}
+</dl>{{end}}
+{{if .Points}}<ul class="points">{{range .Points}}<li>{{.}}</li>{{end}}</ul>{{end}}
+{{if .First}}<h2>Start with these assets</h2>
+<p class="sub">The best-scoring assets, each for a different reason. Severity is how urgently to look, not a confirmed bug.</p>
+<ol class="first">
+{{range .First}}<li><span class="score{{if ge .Score 70}} top{{end}}" title="Score out of 100">{{.Score}}</span><div><p class="addr"><a href="#assets?open=1&amp;q={{.URL}}">{{.URL}}</a>{{if .Change}} <span class="flag new">{{.Change}}</span>{{end}}</p>{{if .Title}}<p class="ttl">{{.Title}}</p>{{end}}</div><div>{{template "sev" .Severity}}<p class="why">{{.Why}}</p></div></li>
+{{end}}</ol>
+<p><a class="go" href="#assets">All assets with findings</a></p>{{end}}
 {{if .S.Findings}}<div class="cols">
-<div class="card"><h3>By category</h3>{{template "bars" .Categories}}<ul class="key">{{range .Severity}}<li><i class="{{.Class}}"></i>{{.Name}}</li>{{end}}</ul></div>
-<div class="card"><h3>Scores of assets with findings</h3>
-<ul class="columns">{{range .Scores}}<li data-tip="{{.Tip}}" tabindex="0"><span class="cv">{{if .Value}}{{n .Value}}{{end}}</span><span class="cb" style="height:{{.Width}}%"></span><span class="cl">{{.Label}}</span></li>{{end}}</ul>
-<p class="note">The score ranks assets from 0 to 100. It adds up findings and lowers the result for blocked pages and for answers that many hosts share.</p></div>
+<div><h2>Domains to focus on</h2><p class="sub">Most critical findings first. The number counts all findings.</p>{{template "bars" .TargetsRisk}}<p><a class="go" href="#domains">All domains</a></p></div>
+<div><h2>Kinds of issue</h2><p class="sub">Findings per category, coloured by severity.</p>{{template "bars" .TopCategories}}<p><a class="go" href="#issues">All issues</a></p></div>
 </div>
-<div class="card"><h3>Rules that matched</h3><div id="t-rules" class="grid"></div></div>
-{{else}}<p class="empty">No finding passed the filters.</p>{{end}}
+<ul class="key">{{range .Severity}}<li>{{template "sev" .Key}}</li>{{end}}</ul>{{end}}
 </section>
 
-{{with .S.Changes}}<section id="changes">
-<h2>Changes since the baseline</h2>
-<dl class="tiles">
+<section id="issues" aria-labelledby="h-issues">
+<h1 id="h-issues" tabindex="-1">Issues</h1>
+<p class="lead">Every kind of finding once, most urgent first. Select one to see what it means, what to do next and where it was found.</p>
+<div id="t-issues" class="view"></div>
+</section>
+
+<section id="assets" aria-labelledby="h-assets">
+<h1 id="h-assets" tabindex="-1">Assets with findings</h1>
+<p class="lead">Best score first. Select an asset for the evidence, and tick the ones you have checked.</p>
+{{if gt .FlaggedTotal (len .Data.Assets)}}<p class="sub">To stay quick, this page lists {{n (len .Data.Assets)}} of {{n .FlaggedTotal}} assets: the best-scoring ones and examples of every issue. The JSON and CSV reports from -o hold all of them.</p>{{end}}
+<div id="t-assets" class="view"></div>
+</section>
+
+<section id="domains" aria-labelledby="h-domains">
+<h1 id="h-domains" tabindex="-1">Domains</h1>
+<p class="lead">Your targets, with the most serious findings first.</p>
+{{if gt .TargetsTotal (len .Data.Targets)}}<p class="sub">This page lists {{n (len .Data.Targets)}} of {{n .TargetsTotal}} domains.</p>{{end}}
+<div id="t-domains" class="view"></div>
+</section>
+
+{{with .S.Changes}}<section id="changes" aria-labelledby="h-changes">
+<h1 id="h-changes" tabindex="-1">Changes since the baseline</h1>
+<dl class="stats">
 <div><dt>New hosts</dt><dd>{{n .NewHosts}}</dd></div>
-<div><dt>New addresses</dt><dd>{{n .NewURLs}}</dd><dd class="sub">on known hosts</dd></div>
-<div><dt>Changed</dt><dd>{{n .Changed}}</dd><dd class="sub">another status or title</dd></div>
-<div><dt>Gone</dt><dd>{{n .Gone}}</dd><dd class="sub">of {{count .BaselineAssets "asset"}}</dd></div>
+<div><dt>New addresses on known hosts</dt><dd>{{n .NewURLs}}</dd></div>
+<div><dt>Other status or title</dt><dd>{{n .Changed}}</dd></div>
+<div><dt>Gone</dt><dd>{{n .Gone}} <small>of {{n .BaselineAssets}}</small></dd></div>
 <div><dt>New findings</dt><dd>{{n .NewFindings}}</dd></div>
 </dl>
-<div class="card"><h3>New and changed assets</h3>
-{{if gt $.ChangesTotal (len $.Data.Changes)}}<p class="note">This table lists the first {{n (len $.Data.Changes)}} of {{n $.ChangesTotal}}. The JSON report lists all of them.</p>{{end}}
-{{if $.ChangesTotal}}<div id="t-changes" class="grid"></div>{{else}}<p class="empty">Every asset answers as it did before.</p>{{end}}</div>
+{{if gt $.ChangesTotal (len $.Data.Changes)}}<p class="sub">This page lists the first {{n (len $.Data.Changes)}} of {{n $.ChangesTotal}} changes. The JSON report holds all of them.</p>{{end}}
+{{if $.ChangesTotal}}<div id="t-changes" class="view"></div>{{else}}<p class="empty">Every asset answers as it did before.</p>{{end}}
 </section>
 
-{{end}}<section id="scan">
-<h2>Scan results</h2>
+{{end}}<section id="technology" aria-labelledby="h-technology">
+<h1 id="h-technology" tabindex="-1">Technology</h1>
+<p class="lead">What the assets run, as far as the scan shows it.</p>
+{{if .HasInventory}}{{if gt .TechsTotal (len .Data.Techs)}}<p class="sub">This page lists the {{n (len .Data.Techs)}} most used of {{n .TechsTotal}} technologies.</p>{{end}}
+<div id="t-technology" class="view"></div>
 <div class="cols">
-<div class="card"><h3>Status codes</h3>{{template "split" .Status}}{{template "legend" .Status}}{{template "bars" .Codes}}</div>
-<div class="card"><h3>Kinds of response</h3>{{template "bars" .Classes}}
-<p class="note">HTTPXRay tells real pages from firewall challenges, parked names, placeholders and error pages.</p></div>
-<div class="card"><h3>From records to assets</h3>
+<div><h2>Ports that answered HTTP</h2>
+<table class="plain"><thead><tr><th>Port</th><th>Usual service</th><th class="num">Assets</th></tr></thead><tbody>
+{{range .Ports}}<tr><td>{{.Port}}{{if .Scheme}} <small>{{.Scheme}}</small>{{end}}</td><td>{{.Service}}{{if .Important}} <span class="flag">worth a look</span>{{end}}</td><td class="num">{{n .Assets}}</td></tr>
+{{end}}</tbody></table>
+<p class="sub">{{if .MorePorts}}{{count .MorePorts "less used port"}} not shown. {{end}}Marked ports often carry admin consoles, databases or development servers.</p></div>
+<div>{{if .Servers}}<h2>Web servers</h2>{{template "bars" .Servers}}{{end}}
+<h2>In front of the assets</h2>{{template "split" .Shield}}{{template "legend" .Shield}}</div>
+</div>
+{{else if .TopTech}}{{template "bars" .TopTech}}{{else}}<p class="empty">The scan names no technologies. httpx adds them with -td.</p>{{end}}
+</section>
+
+<section id="scan" aria-labelledby="h-scan">
+<h1 id="h-scan" tabindex="-1">Scan details</h1>
+<p class="lead">How the targets answered, and how good the scan data is.</p>
+<div class="cols">
+<div><h2>Status codes</h2>{{template "split" .Status}}{{template "legend" .Status}}
+<details><summary>Each code</summary>{{template "bars" .Codes}}</details></div>
+<div><h2>Kinds of response</h2><p class="sub">Real pages apart from firewall challenges, parked names and error pages.</p>{{template "bars" .Classes}}</div>
+<div><h2>Scores of assets with findings</h2><p class="sub">100 is the most interesting.</p>
+<ul class="columns">{{range .Scores}}<li title="{{.Tip}}"><span class="cv">{{if .Value}}{{n .Value}}{{end}}</span><span class="cb" style="height:{{.Width}}%"></span><span class="cl">{{.Label}}</span></li>{{end}}</ul></div>
+<div><h2>From records to assets</h2>
 <table class="plain"><tbody>
-<tr><th>Records read</th><td class="num">{{n .S.Records}}</td></tr>
-<tr><th>Duplicates merged</th><td class="num">{{n .S.Duplicates}}</td></tr>
-<tr><th>Out of scope</th><td class="num">{{n .S.OutOfScope}}</td></tr>
-<tr><th>Malformed</th><td class="num">{{n .S.Malformed}}</td></tr>
-<tr class="total"><th>Unique assets</th><td class="num">{{n .S.Assets}}</td></tr>
-</tbody></table>
-{{if .Files}}<h4>Input files</h4><table class="plain"><tbody>{{range .Files}}<tr><th class="url">{{.Name}}</th><td>{{.Format}}</td><td class="num">{{.Size}}</td></tr>{{end}}</tbody></table>{{end}}</div>
-<div class="card"><h3>How complete the scan data is</h3>
-<ul class="bars">{{range .Coverage}}<li><span class="bl">{{.Name}}</span><span class="bt full"><span class="bf" style="width:{{.Width}}%"></span></span><span class="bv">{{pct .Value $.S.Assets}}</span></li>{{end}}</ul>
-<p class="note">Share of assets for which httpx recorded the field. More fields let more rules work.</p>
-{{if .S.Hints}}<h4>Getting more from the next scan</h4><ul class="points">{{range .S.Hints}}<li>{{.}}</li>{{end}}</ul>{{end}}</div>
+<tr><th scope="row">Records read</th><td class="num">{{n .S.Records}}</td></tr>
+<tr><th scope="row">Duplicates merged</th><td class="num">{{n .S.Duplicates}}</td></tr>
+<tr><th scope="row">Out of scope</th><td class="num">{{n .S.OutOfScope}}</td></tr>
+<tr><th scope="row">Malformed</th><td class="num">{{n .S.Malformed}}</td></tr>
+<tr class="total"><th scope="row">Unique assets</th><td class="num">{{n .S.Assets}}</td></tr>
+{{range .Files}}<tr class="file"><th scope="row" class="addr">{{.Name}}</th><td class="num">{{.Format}}{{if .Size}}, {{.Size}}{{end}}</td></tr>{{end}}
+</tbody></table></div>
 </div>
-{{if .Clusters}}<div class="card"><h3>Largest groups of identical responses</h3>
-<div class="scroll"><table><thead><tr><th class="num">Assets</th><th>Domain</th><th class="num">Status</th><th>Kind</th><th>Title</th><th>Example</th></tr></thead><tbody>
-{{range .Clusters}}<tr><td class="num">{{n .Count}}</td><td class="url">{{.Domain}}</td><td class="num">{{if .Status}}{{.Status}}{{end}}</td><td>{{label .Class}}</td><td>{{.Title}}</td><td class="url">{{.Example}}</td></tr>
-{{end}}</tbody></table></div></div>{{end}}
+{{if .Clusters}}<h2>Largest groups of identical responses</h2>
+<p class="sub">Many hosts with the same answer usually sit on one shared platform. Check one, then skip the rest.</p>
+<table class="plain"><thead><tr><th class="num">Assets</th><th>Domain</th><th>Answer</th><th class="opt">Example</th></tr></thead><tbody>
+{{range .Clusters}}<tr><td class="num">{{n .Count}}</td><td class="addr">{{.Domain}}</td><td>{{if .Status}}{{.Status}}, {{end}}{{label .Class}}{{if .Title}}<small class="ttl">{{.Title}}</small>{{end}}</td><td class="addr opt">{{.Example}}</td></tr>
+{{end}}</tbody></table>{{end}}
+{{if .Coverage}}<h2>How complete the scan data is</h2>
+<p class="sub">Share of assets for which httpx recorded each field. More fields let more rules work.</p>
+<ul class="bars two">{{range .Coverage}}<li><span class="bl">{{.Name}}</span><span class="bt full"><span class="bf" style="width:{{.Width}}%"></span></span><span class="bv">{{pct .Value $.S.Assets}}</span></li>{{end}}</ul>{{end}}
+{{if .S.Hints}}<h2>Getting more from the next scan</h2><ul class="points">{{range .S.Hints}}<li>{{.}}</li>{{end}}</ul>{{end}}
 </section>
 
-<section id="targets">
-<h2>Targets</h2>
-<div class="cols">
-<div class="card"><h3>Largest domains, by assets</h3>{{template "bars" .TargetsBySize}}</div>
-<div class="card"><h3>Domains with the most serious findings</h3>{{if .TargetsRisk}}{{template "bars" .TargetsRisk}}<ul class="key">{{range .Severity}}<li><i class="{{.Class}}"></i>{{.Name}}</li>{{end}}</ul>{{else}}<p class="empty">No domain has findings.</p>{{end}}</div>
-</div>
-<div class="card"><h3>All domains</h3>
-{{if gt .TargetsTotal (len .Data.Targets)}}<p class="note">This table lists the {{n (len .Data.Targets)}} domains with the most serious findings, of {{n .TargetsTotal}}.</p>{{end}}
-<div id="t-targets" class="grid"></div>
-<ul class="key">{{range .Status}}<li><i class="{{.Class}}"></i>{{.Name}}</li>{{end}}</ul></div>
+<section id="help" aria-labelledby="h-help">
+<h1 id="h-help" tabindex="-1">How to read this</h1>
+<dl class="terms">
+<dt>Severity</dt><dd>How urgently to look: critical, high, medium, low or info. Nothing was verified against a live target, so it is not a confirmed vulnerability.</dd>
+<dt>Confidence</dt><dd>How sure the evidence makes the identification: tentative, firm or certain.</dd>
+<dt>Score</dt><dd>Ranks assets from 0 to 100. It adds up findings and lowers the result for blocked pages and for answers that many hosts share.</dd>
+<dt>Checked</dt><dd>Your marks stay in this browser and carry over to later reports. An asset counts as unchecked again when its findings change.</dd>
+<dt>Filters</dt><dd>The address of this page remembers the view and its filters, so you can bookmark a list or go back with the browser.</dd>
+<dt>Keyboard</dt><dd><kbd>/</kbd> goes to the search field. <kbd>Esc</kbd> closes the details. <kbd>J</kbd> and <kbd>K</kbd> show the next and the previous entry while details are open.</dd>
+<dt>Copying</dt><dd>Addresses are text and not links, so that reading the report cannot contact a target by accident. Use the copy buttons.</dd>
+<dt>Privacy</dt><dd>HTTPXRay made this page from httpx output files only, and the page loads nothing from the network. Secrets are masked unless the report was made with -show-secrets. Handle the file as confidential: it describes the weak spots of its targets.</dd>
+</dl>
+<p class="sub">HTTPXRay{{if .Version}} {{.Version}}{{end}}, {{.Date}}</p>
 </section>
-
-<section id="technology">
-<h2>Technology</h2>
-<div class="cols">
-<div class="card"><h3>Most used technologies</h3>{{if .TopTech}}{{template "bars" .TopTech}}{{else}}<p class="empty">The scan names no technologies. httpx adds them with -td.</p>{{end}}</div>
-{{if .HasInventory}}
-<div class="card"><h3>Different technologies per category</h3>{{template "bars" .TechCategories}}</div>
-<div class="card"><h3>Web servers, by assets</h3>{{if .Servers}}{{template "bars" .Servers}}{{else}}<p class="empty">No web server was named.</p>{{end}}
-<h4>Protection in front of assets</h4>{{template "split" .Shield}}{{template "legend" .Shield}}</div>
-<div class="card"><h3>Ports that answered HTTP</h3>
-<div class="scroll ports"><table><thead><tr><th>Port</th><th>Usual service</th><th class="num">Assets</th><th class="num">Hosts</th></tr></thead><tbody>
-{{range .Ports}}<tr><td>{{.Port}}{{if .Scheme}} <small class="in">{{.Scheme}}</small>{{end}}</td><td>{{.Service}}{{if .Important}} <span class="flag">worth a look</span>{{end}}</td><td class="num">{{n .Assets}}</td><td class="num">{{n .Hosts}}</td></tr>
-{{end}}</tbody></table></div>
-<p class="note">{{if .MorePorts}}{{count .MorePorts "less used port"}} not shown. {{end}}Marked ports often carry admin consoles, databases or development servers.</p></div>
-{{end}}
-</div>
-{{if .HasInventory}}<div class="card"><h3>All technologies</h3>
-{{if gt .TechsTotal (len .Data.Techs)}}<p class="note">This table lists the {{n (len .Data.Techs)}} most used technologies, of {{n .TechsTotal}}.</p>{{end}}
-<div id="t-techs" class="grid"></div></div>{{end}}
-</section>
-
-<section id="assets">
-<h2>Assets with findings</h2>
-<div class="card">
-{{if gt .FlaggedTotal (len .Data.Assets)}}<p class="note">This table lists the {{n (len .Data.Assets)}} highest-scoring assets, of {{n .FlaggedTotal}}, to keep the page quick. The charts above count all of them. Run HTTPXRay with -o for complete JSON and CSV reports.</p>{{end}}
-<div class="filters" id="filters" hidden>
-<label>Search <input type="search" id="f-q" placeholder="URL, title, server, evidence" autocomplete="off"></label>
-<label>Severity <select id="f-sev"><option value="">Any</option>{{range .SeverityNames}}<option value="{{.}}">{{label .}}</option>{{end}}</select></label>
-<label>Category <select id="f-cat"><option value="">Any</option>{{range .CategoryNames}}<option value="{{.}}">{{label .}}</option>{{end}}</select></label>
-<label>Status <select id="f-st"><option value="">Any</option><option value="2">2xx</option><option value="3">3xx</option><option value="4">4xx</option><option value="5">5xx</option><option value="0">No response</option></select></label>
-<label>Show <select id="f-show"><option value="">All</option>{{if .S.Changes}}<option value="new">With new findings</option>{{end}}<option value="todo">Not checked yet</option><option value="done">Checked</option></select></label>
-<button type="button" class="small" id="copy-all">Copy all shown addresses</button>
-<span id="chips"></span>
-</div>
-<p class="note" id="progress" role="status" hidden></p>
-<div id="t-assets" class="grid"></div>
-</div>
-</section>
-
-<section id="about">
-<h2>About this report</h2>
-<div class="card prose">
-<p>HTTPXRay built this page from httpx output files only. It sent no request to any target, and this page loads nothing from the network. Addresses are plain text rather than links, so that reading the report cannot contact a target by accident; use the copy buttons instead.</p>
-<p><b>Severity</b> is a triage priority and not a confirmed vulnerability. <b>Confidence</b> (tentative, firm, certain) is how sure the evidence makes the identification. <b>Score</b> ranks assets from 0 to 100.</p>
-<p><b>Checked</b> marks stay in this browser and carry over to later reports. An asset counts as unchecked again when its findings change.</p>
-<p>Secrets are masked unless the report was made with -show-secrets. Handle this file as confidential: it describes the weak spots of its targets.</p>
-</div>
-</section>
-<noscript><p class="wrap empty">The searchable tables need JavaScript. Everything else on this page works without it.</p></noscript>
+<noscript><p class="empty">The lists of issues, assets, domains and technologies need JavaScript. Everything else works without it.</p></noscript>
 </main>
-<div id="tip" role="tooltip" hidden></div>
+<div id="panel" role="dialog" aria-labelledby="p-title" hidden></div>
+<p id="say" class="hide" role="status"></p>
 <script type="application/json" id="data">{{.Data}}</script>
 <script>{{.Script}}</script>
 </body>

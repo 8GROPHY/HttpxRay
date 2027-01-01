@@ -13,8 +13,8 @@ httpxray -o report scan.jsonl
 ```
 
 1. `inspect` confirms that the file is complete and shows which fields are empty.
-2. Open `report/httpxray.html` in a browser, or `report/httpxray.txt`. "Look at these first" lists the best assets, at most
-   three per domain.
+2. Open `report/httpxray.html` in a browser. The overview names the assets to start with, each
+   for a different reason. `report/httpxray.txt` has a similar list.
 3. Follow each finding's "Next" line by hand.
 4. Open `report/fingerprints/report.txt` for the overall picture.
 
@@ -88,7 +88,7 @@ why.
 
 ## Work through a long list
 
-Open `report/httpxray.html`, go to Assets and tick "Checked" as you go. Set "Show" to "Not
+Open `report/httpxray.html`, select Assets in the menu and tick "Checked" as you go. Set "Show" to "Not
 checked yet" to see what is left. The marks stay in your browser, also for the next report,
 until an asset's findings change. If you keep notes in Obsidian, Notion or GitHub, paste
 `report/httpxray.md`, a checklist of the 50 best assets.

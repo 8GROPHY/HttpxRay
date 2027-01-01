@@ -16,11 +16,13 @@ import (
 	"github.com/8GROPHY/httpxray/internal/textutil"
 )
 
-// Every number and chart in the HTML report covers the whole scan. Only the
-// tables that a browser has to search and sort are limited, so that the page
+// Every figure and chart in the HTML report covers the whole scan. Only the
+// lists that a browser has to search and sort are limited, so that the page
 // stays quick on scans of several hundred thousand records.
 var (
 	htmlMaxAssets  = 10000
+	htmlMaxExtra   = 5000 // domains that get an example beyond the best assets
+	htmlExamples   = 25   // assets listed for each rule, however low their score
 	htmlMaxTargets = 20000
 	htmlMaxTechs   = 5000
 	htmlMaxChanges = 5000
@@ -53,12 +55,14 @@ type bar struct {
 	Class       string // colour of a plain bar
 	Parts       []part // or the parts of a stacked one
 	Tip         string
+	// Link filters a view: #View?Key=Link.
+	View, Key, Link string
 }
 
 type part struct {
-	Name, Class string
-	Value       int
-	Share       float64 // percent of the whole
+	Name, Key, Class string
+	Value            int
+	Share            float64 // percent of the whole
 }
 
 type htmlData struct {
@@ -165,28 +169,25 @@ type htmlPage struct {
 	Files   []htmlInput
 	S       *analyze.Summary
 
-	Hosts, IPs, Live           int
-	Urgent, UrgentAssets       int // critical and high
-	Points                     []string
-	Severity                   []part
-	Categories, Scores         []bar
-	First                      []firstRow
-	Status                     []part
-	Codes, Classes             []bar
-	Coverage                   []coverage
-	Clusters                   []analyze.Cluster
-	TargetsBySize, TargetsRisk []bar
-	TopTech, TechCategories    []bar
-	Servers                    []bar
-	Shield                     []part
-	Ports                      []portRow
-	MorePorts                  int
-	HasInventory               bool
-	Inventoried                int
+	Hosts, IPs, Live      int
+	Urgent, UrgentAssets  int // critical and high
+	Points                []string
+	Severity              []part
+	TopCategories, Scores []bar
+	First                 []firstRow
+	Status                []part
+	Codes, Classes        []bar
+	Coverage              []coverage
+	Clusters              []analyze.Cluster
+	TargetsRisk, TopTech  []bar
+	Servers               []bar
+	Shield                []part
+	Ports                 []portRow
+	MorePorts             int
+	HasInventory          bool
 
 	FlaggedTotal, TargetsTotal, TechsTotal int
 	ChangesTotal                           int
-	SeverityNames, CategoryNames           []string
 }
 
 type htmlInput struct {
@@ -250,7 +251,7 @@ func severityParts(n [5]int) (parts []part, tip string) {
 	var words []string
 	for i, sv := range model.Severities {
 		if n[i] > 0 {
-			parts = append(parts, part{label(sv.String()), "sev-" + sv.String(), n[i], share(n[i], total)})
+			parts = append(parts, part{label(sv.String()), sv.String(), "sev-" + sv.String(), n[i], share(n[i], total)})
 			words = append(words, Number(n[i])+" "+sv.String())
 		}
 	}
@@ -328,7 +329,7 @@ func newHTMLPage(r *analyze.Result, opt Options) *htmlPage {
 	p.changes(r, opt)
 	p.responses(r, opt)
 	p.technology(r)
-	p.keyPoints(r, targets)
+	p.keyPoints(r)
 	return p
 }
 
@@ -368,31 +369,25 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 	}
 	p.Severity, _ = severityParts(perSev)
 	p.Urgent = perSev[0] + perSev[1]
-	for i, sv := range model.Severities {
-		if perSev[i] > 0 {
-			p.SeverityNames = append(p.SeverityNames, sv.String())
-		}
-	}
 	for c, n := range perCat {
-		b := bar{Label: label(c)}
+		b := bar{Label: label(c), View: "issues", Key: "cat", Link: c}
 		b.Parts, b.Tip = severityParts(*n)
 		for _, v := range n {
 			b.Value += v
 		}
-		p.Categories = append(p.Categories, b)
-		p.CategoryNames = append(p.CategoryNames, c)
+		p.TopCategories = append(p.TopCategories, b)
 		p.Data.Labels[c] = b.Label
 	}
-	sort.Strings(p.CategoryNames)
-	sort.Slice(p.Categories, func(i, j int) bool {
-		x, y := &p.Categories[i], &p.Categories[j]
+	sort.Slice(p.TopCategories, func(i, j int) bool {
+		x, y := &p.TopCategories[i], &p.TopCategories[j]
 		if x.Value != y.Value {
 			return x.Value > y.Value
 		}
 		return x.Label < y.Label
 	})
-	scale(p.Categories)
+	p.TopCategories = scale(p.TopCategories[:min(len(p.TopCategories), 8)])
 
+	keep := newPicker()
 	var scores [10]int
 	for i, a := range r.Assets {
 		scores[min(max(a.Score, 0)/10, 9)]++
@@ -406,7 +401,7 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 				break
 			}
 		}
-		if i < htmlMaxAssets {
+		if (i < htmlMaxAssets && keep.best(a)) || keep.example(a) {
 			p.Data.Labels[a.Class] = label(a.Class)
 			p.Data.Assets = append(p.Data.Assets, toRow(a, rules, opt))
 		}
@@ -421,12 +416,12 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 	}
 	scale(p.Scores)
 
-	for _, a := range firstLook(r.Assets, 12, 3) {
+	for _, a := range startWith(r.Assets, 8) {
 		worst := model.Info
 		for i := range a.Findings {
 			worst = max(worst, a.Findings[i].Rule.Severity)
 		}
-		f := firstRow{Score: a.Score, Severity: worst.String(), URL: clip(maskedLink(a.URL, a, opt), 300), Title: clip(maskText(a.Title, a, opt), 100),
+		f := firstRow{Score: a.Score, Severity: worst.String(), URL: clip(maskedLink(a.URL, a, opt), 1000), Title: clip(maskText(a.Title, a, opt), 100),
 			Why: strings.Trim(reasons(a), "()"), Change: changeNames[a.Change]}
 		if a.StatusCode > 0 {
 			f.Status = strconv.Itoa(a.StatusCode)
@@ -434,6 +429,61 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 		p.First = append(p.First, f)
 	}
 	return targets
+}
+
+// picker chooses assets beyond the limit, so that every issue and every listed
+// domain leads to some assets however long the list is.
+type picker struct {
+	rules   map[*model.RuleMeta]int
+	domains map[string]int
+	extra   int
+}
+
+func newPicker() *picker {
+	return &picker{rules: map[*model.RuleMeta]int{}, domains: map[string]int{}}
+}
+
+// best records an asset that is listed anyway.
+func (k *picker) best(a *model.Asset) bool {
+	for i := range a.Findings {
+		k.rules[a.Findings[i].Rule]++
+	}
+	k.domains[a.Root]++
+	return true
+}
+
+func (k *picker) example(a *model.Asset) bool {
+	want := false
+	for i := 0; i < len(a.Findings) && !want; i++ {
+		want = k.rules[a.Findings[i].Rule] < htmlExamples
+	}
+	if !want && k.domains[a.Root] == 0 && k.extra < htmlMaxExtra {
+		k.extra++
+		want = true
+	}
+	if want {
+		k.best(a)
+	}
+	return want
+}
+
+// startWith picks the best assets with a different main finding each, so that
+// one widespread issue does not fill the list. Assets must be sorted by score.
+func startWith(assets []*model.Asset, n int) []*model.Asset {
+	var out []*model.Asset
+	rules, roots := map[*model.RuleMeta]bool{}, map[string]int{}
+	for _, a := range assets {
+		if len(out) == n {
+			break
+		}
+		if len(a.Findings) == 0 || rules[a.Findings[0].Rule] || roots[a.Root] >= 3 {
+			continue
+		}
+		rules[a.Findings[0].Rule] = true
+		roots[a.Root]++
+		out = append(out, a)
+	}
+	return out
 }
 
 func toRow(a *model.Asset, rules map[*model.RuleMeta]int, opt Options) assetRow {
@@ -461,21 +511,15 @@ func riskier(x, y *targetRow) bool {
 }
 
 func (p *htmlPage) targets(rows []targetRow) {
-	for i := range rows[:min(len(rows), 10)] {
-		t := &rows[i]
-		p.TargetsBySize = append(p.TargetsBySize, bar{Label: t.Domain, Value: t.Assets,
-			Tip: countOf(t.Assets, "asset") + " on " + countOf(t.Hosts, "host") + ", " + Number(t.Live) + " live"})
-	}
-	scale(p.TargetsBySize)
 	risk := append([]targetRow{}, rows...)
 	sort.SliceStable(risk, func(i, j int) bool { return riskier(&risk[i], &risk[j]) })
 	p.Data.Targets = append(p.Data.Targets, risk[:min(len(risk), htmlMaxTargets)]...)
 	for i := range risk {
 		t := &risk[i]
-		if len(p.TargetsRisk) == 10 || t.Flagged == 0 {
+		if len(p.TargetsRisk) == 8 || t.Flagged == 0 {
 			break
 		}
-		b := bar{Label: t.Domain}
+		b := bar{Label: t.Domain, View: "assets", Key: "domain", Link: t.Domain}
 		b.Parts, b.Tip = severityParts(t.Sev)
 		for _, n := range t.Sev {
 			b.Value += n
@@ -507,7 +551,7 @@ func (p *htmlPage) responses(r *analyze.Result, opt Options) {
 	}
 	for _, d := range []int{2, 3, 4, 5, 1, 0} {
 		if digits[d] > 0 {
-			p.Status = append(p.Status, part{statusNames[d], statusClass(d * 100), digits[d], share(digits[d], s.Assets)})
+			p.Status = append(p.Status, part{statusNames[d], "", statusClass(d * 100), digits[d], share(digits[d], s.Assets)})
 		}
 	}
 	p.Codes = countBars(s.ByStatus, 12, func(code string) bar {
@@ -543,14 +587,12 @@ func (p *htmlPage) technology(r *analyze.Result) {
 		p.TopTech = scale(p.TopTech[:min(len(p.TopTech), 15)])
 		return
 	}
-	p.HasInventory, p.IPs, p.Inventoried = true, v.IPs, len(v.Assets)
-	perCat := map[string]int{}
+	p.HasInventory, p.IPs = true, v.IPs
 	for i := range v.Techs {
 		t := &v.Techs[i]
 		if len(t.Confirmed) == 0 {
 			continue
 		}
-		perCat[t.Tech.Category]++
 		p.Data.Labels[t.Tech.Category] = label(t.Tech.Category)
 		row := techRow{Name: clip(t.Tech.Name, 100), Category: t.Tech.Category, Assets: len(t.Confirmed), Hosts: t.Hosts, Domains: t.Domains}
 		var versions []string
@@ -573,16 +615,11 @@ func (p *htmlPage) technology(r *analyze.Result) {
 		if t.Versions != "" {
 			b.Tip += ". Versions: " + t.Versions
 		}
-		if len(p.TopTech) < 12 {
-			p.TopTech = append(p.TopTech, b)
-		}
 		if t.Category == "web-servers" && len(p.Servers) < 8 {
 			p.Servers = append(p.Servers, b)
 		}
 	}
-	scale(p.TopTech)
 	scale(p.Servers)
-	p.TechCategories = countBars(perCat, 30, func(c string) bar { return bar{Label: label(c)} })
 
 	shielded, cloud := 0, 0
 	for i := range v.Assets {
@@ -593,8 +630,8 @@ func (p *htmlPage) technology(r *analyze.Result) {
 			cloud++
 		}
 	}
-	for _, x := range []part{{"Behind a CDN or WAF", "st-2", shielded, 0}, {"On a known cloud", "st-3", cloud, 0},
-		{"Neither recorded", "none", len(v.Assets) - shielded - cloud, 0}} {
+	for _, x := range []part{{"Behind a CDN or WAF", "", "st-2", shielded, 0}, {"On a known cloud", "", "st-3", cloud, 0},
+		{"Neither recorded", "", "none", len(v.Assets) - shielded - cloud, 0}} {
 		if x.Value > 0 {
 			x.Share = share(x.Value, len(v.Assets))
 			p.Shield = append(p.Shield, x)
@@ -612,8 +649,8 @@ func (p *htmlPage) technology(r *analyze.Result) {
 	}
 }
 
-// keyPoints puts the main results into sentences.
-func (p *htmlPage) keyPoints(r *analyze.Result, targets []targetRow) {
+// keyPoints says what the figures on the overview do not show.
+func (p *htmlPage) keyPoints(r *analyze.Result) {
 	s := p.S
 	add := func(l ...string) { p.Points = append(p.Points, strings.Join(l, "")) }
 	if s.Assets == 0 {
@@ -622,40 +659,12 @@ func (p *htmlPage) keyPoints(r *analyze.Result, targets []targetRow) {
 	}
 	if s.Findings == 0 {
 		add("No finding passed the filters on ", countOf(s.Assets, "asset"), ".")
-	} else {
-		add(Number(s.FlaggedAssets), " of ", countOf(s.Assets, "asset"), " (", percent(s.FlaggedAssets, s.Assets), ") have at least one finding.")
-		if p.Urgent > 0 {
-			n := 0
-			for i := range targets {
-				if targets[i].Sev[0]+targets[i].Sev[1] > 0 {
-					n++
-				}
-			}
-			line := Number(p.Urgent) + " critical or high findings sit on " + countOf(p.UrgentAssets, "asset")
-			if p.Urgent == 1 {
-				line = "1 critical or high finding sits on 1 asset"
-			}
-			if n > 0 {
-				line += " across " + countOf(n, "domain")
-			}
-			add(line, ". Start there.")
-		} else {
-			add("Nothing was rated critical or high.")
-		}
 	}
 	if s.Changes != nil {
 		add("Since the baseline: ", changeWords(s.Changes), ".")
 	}
-	if len(p.Data.Targets) > 1 && p.Data.Targets[0].Flagged > 0 {
-		t := &p.Data.Targets[0]
-		_, words := severityParts(t.Sev)
-		add(t.Domain, " needs the most attention: ", words, ".")
-	}
-	if p.Live > 0 {
-		add(countOf(p.Live, "asset"), " (", percent(p.Live, s.Assets), ") served a real page. The rest redirected, refused, failed or gave a standard answer.")
-	}
 	if len(r.Clusters) > 0 && r.Clusters[0].Count >= 10 {
 		c := r.Clusters[0]
-		add("The most repeated answer came from ", countOf(c.Count, "asset"), " on ", clip(c.Domain, 253), ", which points to one shared platform.")
+		add("The most repeated answer came from ", countOf(c.Count, "asset"), " on ", clip(c.Domain, 253), ", which points to one shared platform. Check one of them and skip the rest.")
 	}
 }
