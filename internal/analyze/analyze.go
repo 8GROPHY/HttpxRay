@@ -45,6 +45,7 @@ type processed struct {
 	records   int
 	malformed int
 	outScope  int
+	outside   []uint64 // hashes of URLs that only the scope for answers left out
 	badLines  []string
 }
 
@@ -57,6 +58,7 @@ type entry struct {
 	inv    int32 // index in the inventory
 	root   int32
 	tech   int32
+	title  int32 // only kept for a baseline
 	status int16
 	class  uint8
 	cover  uint16
@@ -87,6 +89,9 @@ func Run(ctx context.Context, opt Options, sources []Source) (*Result, error) {
 	defer cancel()
 
 	seed := maphash.MakeSeed()
+	if opt.Baseline != nil {
+		seed = opt.Baseline.seed
+	}
 	batches := make(chan *input.Batch)
 	done := make(chan processed, opt.Workers)
 	// A token is held from reading a batch until it is merged, which bounds
@@ -94,6 +99,7 @@ func Run(ctx context.Context, opt Options, sources []Source) (*Result, error) {
 	tokens := make(chan struct{}, opt.Workers*4)
 
 	agg := newAggregator(&opt)
+	agg.seed = seed
 	var files []input.Stats
 	var readErr error
 	go func() {
@@ -207,6 +213,9 @@ func (w *worker) process(b *input.Batch) processed {
 		w.findings = w.opt.Engine.Analyze(r, w.scratch, w.findings[:0])
 		if !w.opt.Scope.response(r) {
 			p.outScope++
+			if w.opt.Baseline != nil {
+				p.outside = append(p.outside, maphash.String(w.seed, r.URL))
+			}
 			return
 		}
 		p.items = append(p.items, w.reduce(r))
@@ -296,6 +305,7 @@ type clusterInfo struct {
 
 type aggregator struct {
 	opt      *Options
+	seed     maphash.Seed
 	sum      Summary
 	seen     map[uint64]entry
 	better   map[uint64]struct{} // hosts known from a real response
@@ -304,6 +314,9 @@ type aggregator struct {
 	roots    *table
 	classes  *table
 	techSets *table
+	titles   *table
+	changed  map[uint64]*model.Asset // by URL, compared with the baseline
+	outside  map[uint64]struct{}
 	strs     map[string]string
 	inv      []*invItem
 	techs    map[techKey]*fingerprint.Tech
@@ -331,7 +344,7 @@ func (t *table) id(s string) int32 {
 func newAggregator(opt *Options) *aggregator {
 	return &aggregator{opt: opt, seen: map[uint64]entry{}, better: map[uint64]struct{}{},
 		clusters: map[uint64]*clusterInfo{}, roots: newTable(), classes: newTable(), techSets: newTable(),
-		strs: map[string]string{}, techs: map[techKey]*fingerprint.Tech{}}
+		titles: newTable(), changed: map[uint64]*model.Asset{}, outside: map[uint64]struct{}{}, strs: map[string]string{}, techs: map[techKey]*fingerprint.Tech{}}
 }
 
 func (g *aggregator) intern(s string) string {
@@ -353,6 +366,9 @@ func (g *aggregator) add(p processed) {
 		if len(g.sum.FirstMalformed) < 3 {
 			g.sum.FirstMalformed = append(g.sum.FirstMalformed, l)
 		}
+	}
+	for _, h := range p.outside {
+		g.outside[h] = struct{}{}
 	}
 	var sb strings.Builder
 	for i := range p.items {
@@ -383,6 +399,16 @@ func (g *aggregator) add(p processed) {
 		e := entry{fp: a.Fingerprint, host: it.hostHash, asset: -1, root: g.roots.id(a.Root), tech: g.techSets.id(sb.String()),
 			status: int16(a.StatusCode), class: uint8(min(g.classes.id(a.Class), 255)), cover: it.coverage, qual: it.quality}
 		e.inv = -1
+		if g.opt.record != nil {
+			e.title = g.titles.id(storedTitle(a))
+		}
+		if g.opt.Baseline != nil {
+			if a.Change, a.Was = g.opt.Baseline.compare(it); a.Change != "" {
+				g.changed[it.urlHash] = a
+			} else {
+				delete(g.changed, it.urlHash)
+			}
+		}
 		if dup {
 			e.asset, e.inv = old.asset, old.inv
 		}
@@ -459,6 +485,7 @@ func (g *aggregator) finish() *Result {
 				}
 				s.Duplicates++
 				delete(g.seen, h)
+				delete(g.changed, h)
 				continue
 			}
 		} else {
@@ -537,7 +564,16 @@ func (g *aggregator) finish() *Result {
 		}
 		a.Score = score(a, mass >= g.opt.MassClusterAssets)
 	}
-	return (&Result{Summary: *s, Inventory: inventory, Targets: g.targets(targets)}).build(assets, g)
+	if g.opt.record != nil {
+		g.opt.record.remember(g, assets)
+	}
+	r := &Result{Inventory: inventory, Targets: g.targets(targets)}
+	if g.opt.Baseline != nil {
+		g.opt.Baseline.mark(assets)
+		r.Changes, s.Changes = g.listChanges()
+	}
+	r.Summary = *s
+	return r.build(assets, g)
 }
 
 // targets names the domains, which were counted by number, and sorts them.
@@ -565,7 +601,7 @@ func (r *Result) build(assets []*model.Asset, g *aggregator) *Result {
 	for _, a := range assets {
 		kept := a.Findings[:0]
 		for _, f := range a.Findings {
-			if a.Score >= g.opt.Filter.MinScore && g.opt.Filter.keep(f.Rule) {
+			if a.Score >= g.opt.Filter.MinScore && g.opt.Filter.keep(f.Rule) && (f.New || !g.opt.OnlyNew) {
 				kept = append(kept, f)
 			}
 		}
@@ -577,6 +613,9 @@ func (r *Result) build(assets []*model.Asset, g *aggregator) *Result {
 		for i := range kept {
 			f := &kept[i]
 			s.Findings++
+			if f.New && s.Changes != nil {
+				s.Changes.NewFindings++
+			}
 			s.BySeverity[f.Rule.Severity.String()]++
 			s.ByCategory[f.Rule.Category]++
 			k := key{f.Rule.ID, a.Root}

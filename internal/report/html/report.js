@@ -25,13 +25,13 @@
     if (data.labels[s]) return data.labels[s];
     s = s.replace(/[-_]/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); }
   function sev(i) { return el("span", "sev", el("i", "sev-" + SEV[i]), label(SEV[i])); }
-  function copy(text) {
-    return button("small", "Copy", function (e) {
-      var b = e.currentTarget;
-      function done(ok) { b.textContent = ok ? "Copied" : "Copy failed"; setTimeout(function () { b.textContent = "Copy"; }, 1500); }
+  function copier(name, text) {
+    return function (e) {
+      var b = e.currentTarget, content = text();
+      function done(ok) { b.textContent = ok ? "Copied" : "Copy failed"; setTimeout(function () { b.textContent = name; }, 1500); }
       function old() {
         var t = el("textarea");
-        t.value = text;
+        t.value = content;
         document.body.append(t);
         t.select();
         var ok = false;
@@ -39,10 +39,11 @@
         t.remove();
         done(ok);
       }
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { done(true); }, old);
+      if (navigator.clipboard) navigator.clipboard.writeText(content).then(function () { done(true); }, old);
       else old();
-    });
+    };
   }
+  function copy(text) { return button("small", "Copy", copier("Copy", function () { return text; })); }
 
   // grid is a table with sorting, paging and rows that open.
   // Columns: h heading, v value to sort by, c cell content (default v), num.
@@ -128,13 +129,54 @@
       return el("tr", "more", td);
     }
     update();
-    return { filter: function (f) { keep = f; page = 0; update(); } };
+    return { filter: function (f) { keep = f; page = 0; update(); }, shown: function () { return view; } };
   }
   function facts(list) {
     var dl = el("dl");
     list.forEach(function (x) { if (x[1]) dl.append(el("dt", "", x[0]), el("dd", "", x[1])); });
     return dl;
   }
+
+  // Marks for checked assets. The browser keeps short hashes of address and
+  // rules, so a new finding makes an asset unchecked again. Without storage the
+  // marks last until the page closes.
+  var KEY = "httpxray-checked", checked = new Set();
+  function load() {
+    try { checked = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch (x) { /* keep what is known */ }
+  }
+  load();
+  function mark(a) {
+    if (!a.id) {
+      var s = a.u + "\n" + a.f.map(function (f) { return data.rules[f.r].i; }).sort().join(), x = 0xdeadbeef, y = 0x41c6ce57;
+      for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        x = Math.imul(x ^ c, 2654435761);
+        y = Math.imul(y ^ c, 1597334677);
+      }
+      a.id = (x >>> 0).toString(36) + (y >>> 0).toString(36);
+    }
+    return a.id;
+  }
+  function isChecked(a) { return checked.has(mark(a)); }
+  function progress() {
+    var n = data.assets.filter(isChecked).length;
+    $("progress").hidden = !n;
+    $("progress").textContent = number.format(n) + " of " + number.format(data.assets.length) + " assets checked.";
+  }
+  function checkbox(a) {
+    var box = el("input");
+    box.type = "checkbox";
+    box.checked = isChecked(a);
+    box.setAttribute("aria-label", "Checked: " + a.u);
+    box.addEventListener("change", function () {
+      load(); // another report may have added marks
+      if (box.checked) checked.add(mark(a)); else checked.delete(mark(a));
+      try { localStorage.setItem(KEY, JSON.stringify(Array.from(checked))); } catch (x) { /* not stored */ }
+      progress();
+    });
+    return box;
+  }
+  function badge(text) { return text ? el("span", "flag new", text) : null; }
 
   // Assets and their filters.
   var only = { domain: "", rule: -1 };
@@ -148,18 +190,24 @@
   var assets = grid($("t-assets"), data.assets, [
     { h: "Score", num: 1, v: function (a) { return a.p; }, c: function (a) { return el("b", "", String(a.p)); } },
     { h: "Severity", v: function (a) { return worst(a); }, c: function (a) { return sev(worst(a)); } },
-    { h: "Asset", cls: "url", open: 1, v: function (a) { return a.u; }, after: function (a) { return a.t ? el("small", "", a.t) : null; } },
+    { h: "Asset", cls: "url", open: 1, v: function (a) { return a.u; }, after: function (a) {
+      var box = document.createDocumentFragment();
+      if (a.b) box.append(" ", badge(a.b));
+      if (a.t) box.append(el("small", "", a.t));
+      return box;
+    } },
     { h: "Status", num: 1, v: function (a) { return a.s; }, c: function (a) { return a.s ? String(a.s) : ""; } },
     { h: "Findings", v: function (a) { return a.f.length; }, c: function (a) {
       var names = a.f.slice(0, 3).map(function (f) { return data.rules[f.r].n; }).join("; ");
       return names + (a.f.length > 3 ? "; and " + (a.f.length - 3) + " more" : "");
-    } }
+    } },
+    { h: "Checked", v: function (a) { return isChecked(a) ? 1 : 0; }, c: checkbox }
   ], { size: 25, detail: function (a) {
     var box = el("div");
     box.append(facts([["Address", el("span", "", a.u + " ", copy(a.u))], ["Kind", label(a.k)], ["Redirects to", a.l], ["Server", a.w], ["IP address", a.i],
       ["CDN or cloud", a.c], ["Technologies", (a.g || []).join(", ")]]));
     a.f.forEach(function (f) {
-      var r = data.rules[f.r], hit = el("div", "hit", sev(r.s), " ", el("b", "", r.n), " ", el("small", "in", label(r.k) + ", " + r.c));
+      var r = data.rules[f.r], hit = el("div", "hit", sev(r.s), " ", el("b", "", r.n), " ", el("small", "in", label(r.k) + ", " + r.c), " ", badge(f.n ? "new" : ""));
       if (f.e) hit.append(el("p", "", el("small", "in", f.f + ": "), el("code", "", f.e)));
       if (r.x) hit.append(el("p", "", "Next: " + r.x));
       box.append(hit);
@@ -177,15 +225,16 @@
     }));
   }
   function apply() {
-    var q = $("f-q").value.trim().toLowerCase(), s = SEV.indexOf($("f-sev").value), k = $("f-cat").value, st = $("f-st").value;
+    var q = $("f-q").value.trim().toLowerCase(), s = SEV.indexOf($("f-sev").value), k = $("f-cat").value, st = $("f-st").value, show = $("f-show").value;
     chips();
     assets.filter(function (a) {
+      if (show === "done" && !isChecked(a) || show === "todo" && isChecked(a)) return false;
       if (only.domain && a.d !== only.domain) return false;
       if (st && (a.s ? String(a.s).charAt(0) : "0") !== st) return false;
       // One finding has to meet all conditions on findings.
-      if ((s >= 0 || k || only.rule >= 0) && !a.f.some(function (f) {
+      if ((s >= 0 || k || only.rule >= 0 || show === "new") && !a.f.some(function (f) {
         var r = data.rules[f.r];
-        return (s < 0 || r.s === s) && (!k || r.k === k) && (only.rule < 0 || f.r === only.rule);
+        return (s < 0 || r.s === s) && (!k || r.k === k) && (only.rule < 0 || f.r === only.rule) && (show !== "new" || f.n);
       })) return false;
       return !q || haystack(a).indexOf(q) >= 0;
     });
@@ -193,14 +242,26 @@
   function show(domain, rule) {
     only.domain = domain;
     only.rule = rule;
-    ["f-q", "f-sev", "f-cat", "f-st"].forEach(function (id) { $(id).value = ""; });
+    ["f-q", "f-sev", "f-cat", "f-st", "f-show"].forEach(function (id) { $(id).value = ""; });
     apply();
     $("assets").scrollIntoView();
   }
   var wait = 0;
   $("f-q").addEventListener("input", function () { clearTimeout(wait); wait = setTimeout(apply, 120); });
-  ["f-sev", "f-cat", "f-st"].forEach(function (id) { $(id).addEventListener("change", apply); });
+  ["f-sev", "f-cat", "f-st", "f-show"].forEach(function (id) { $(id).addEventListener("change", apply); });
   $("filters").hidden = !data.assets.length;
+  $("copy-all").addEventListener("click", copier("Copy all shown addresses", function () {
+    return assets.shown().map(function (a) { return a.u; }).join("\n");
+  }));
+  progress();
+
+  grid($("t-changes"), data.changes || [], [
+    { h: "Change", v: function (c) { return c.k; }, c: function (c) { return label(c.k); } },
+    { h: "Asset", cls: "url", v: function (c) { return c.u; }, after: function (c) { return c.t ? el("small", "", c.t) : null; } },
+    { h: "Status", num: 1, v: function (c) { return c.s; }, c: function (c) { return c.s ? String(c.s) : ""; } },
+    { h: "Before", cls: "url", v: function (c) { return c.w || ""; } },
+    { h: "Score", num: 1, v: function (c) { return c.p; }, c: function (c) { return c.p ? String(c.p) : "\u2013"; } }
+  ], { text: function (c) { return c.k + " " + c.u + " " + (c.t || "") + " " + (c.w || ""); } });
 
   grid($("t-rules"), data.rules.map(function (r, i) { r.at = i; return r; }), [
     { h: "Severity", v: function (r) { return r.s; }, c: function (r) { return sev(r.s); } },

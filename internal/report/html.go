@@ -23,6 +23,7 @@ var (
 	htmlMaxAssets  = 10000
 	htmlMaxTargets = 20000
 	htmlMaxTechs   = 5000
+	htmlMaxChanges = 5000
 )
 
 //go:embed html
@@ -66,6 +67,7 @@ type htmlData struct {
 	Assets  []assetRow        `json:"assets"`
 	Targets []targetRow       `json:"targets"`
 	Techs   []techRow         `json:"techs"`
+	Changes []changeRow       `json:"changes,omitempty"`
 }
 
 // The rows use short keys because there can be thousands of them.
@@ -95,12 +97,23 @@ type assetRow struct {
 	Location string    `json:"l,omitempty"`
 	Tech     []string  `json:"g,omitempty"`
 	Findings []findRow `json:"f"`
+	Change   string    `json:"b,omitempty"` // difference from the baseline, in words
 }
 
 type findRow struct {
 	Rule     int    `json:"r"` // index in the list of rules
 	Field    string `json:"f,omitempty"`
 	Evidence string `json:"e,omitempty"`
+	New      bool   `json:"n,omitempty"`
+}
+
+type changeRow struct {
+	URL    string `json:"u"`
+	Kind   string `json:"k"`
+	Was    string `json:"w,omitempty"`
+	Status int    `json:"s"`
+	Title  string `json:"t,omitempty"`
+	Score  int    `json:"p"`
 }
 
 type targetRow struct {
@@ -133,6 +146,7 @@ type firstRow struct {
 	Score                   int
 	Severity                string
 	URL, Title, Why, Status string
+	Change                  string
 }
 
 type coverage struct {
@@ -171,6 +185,7 @@ type htmlPage struct {
 	Inventoried                int
 
 	FlaggedTotal, TargetsTotal, TechsTotal int
+	ChangesTotal                           int
 	SeverityNames, CategoryNames           []string
 }
 
@@ -310,6 +325,7 @@ func newHTMLPage(r *analyze.Result, opt Options) *htmlPage {
 	}
 	targets := p.findings(r, opt)
 	p.targets(targets)
+	p.changes(r, opt)
 	p.responses(r, opt)
 	p.technology(r)
 	p.keyPoints(r, targets)
@@ -411,7 +427,7 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 			worst = max(worst, a.Findings[i].Rule.Severity)
 		}
 		f := firstRow{Score: a.Score, Severity: worst.String(), URL: clip(maskedLink(a.URL, a, opt), 300), Title: clip(maskText(a.Title, a, opt), 100),
-			Why: strings.Trim(reasons(a), "()")}
+			Why: strings.Trim(reasons(a), "()"), Change: changeNames[a.Change]}
 		if a.StatusCode > 0 {
 			f.Status = strconv.Itoa(a.StatusCode)
 		}
@@ -423,13 +439,13 @@ func (p *htmlPage) findings(r *analyze.Result, opt Options) []targetRow {
 func toRow(a *model.Asset, rules map[*model.RuleMeta]int, opt Options) assetRow {
 	row := assetRow{URL: clip(maskedLink(a.URL, a, opt), 1000), Domain: clip(a.Root, 253), Score: a.Score, Status: a.StatusCode, Class: a.Class,
 		Title: clip(maskText(a.Title, a, opt), 200), Server: clip(maskText(a.WebServer, a, opt), 120), IP: clip(a.IP, 64), CDN: clip(a.CDNName, 60),
-		Location: clip(maskedLink(a.Location, a, opt), 500), Findings: make([]findRow, 0, len(a.Findings))}
+		Location: clip(maskedLink(a.Location, a, opt), 500), Findings: make([]findRow, 0, len(a.Findings)), Change: changeNames[a.Change]}
 	for _, t := range a.Tech[:min(len(a.Tech), 40)] {
 		row.Tech = append(row.Tech, clip(t, 80))
 	}
 	for i := range a.Findings {
 		f := &a.Findings[i]
-		row.Findings = append(row.Findings, findRow{rules[f.Rule], f.Field, clip(evidence(a, f, opt), 300)})
+		row.Findings = append(row.Findings, findRow{rules[f.Rule], f.Field, clip(evidence(a, f, opt), 300), f.New})
 	}
 	return row
 }
@@ -467,6 +483,15 @@ func (p *htmlPage) targets(rows []targetRow) {
 		p.TargetsRisk = append(p.TargetsRisk, b)
 	}
 	scale(p.TargetsRisk)
+}
+
+// changes lists the differences from the baseline, if there is one.
+func (p *htmlPage) changes(r *analyze.Result, opt Options) {
+	p.ChangesTotal = len(r.Changes)
+	for _, a := range r.Changes[:min(len(r.Changes), htmlMaxChanges)] {
+		p.Data.Changes = append(p.Data.Changes, changeRow{URL: clip(maskedLink(a.URL, a, opt), 1000), Kind: changeNames[a.Change],
+			Was: clip(a.Was, 200), Status: a.StatusCode, Title: clip(maskText(a.Title, a, opt), 200), Score: a.Score})
+	}
 }
 
 func (p *htmlPage) responses(r *analyze.Result, opt Options) {
@@ -617,6 +642,9 @@ func (p *htmlPage) keyPoints(r *analyze.Result, targets []targetRow) {
 		} else {
 			add("Nothing was rated critical or high.")
 		}
+	}
+	if s.Changes != nil {
+		add("Since the baseline: ", changeWords(s.Changes), ".")
 	}
 	if len(p.Data.Targets) > 1 && p.Data.Targets[0].Flagged > 0 {
 		t := &p.Data.Targets[0]

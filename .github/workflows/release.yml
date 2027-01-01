@@ -14,6 +14,11 @@ jobs:
           go-version: stable
       - run: go test ./...
       - run: VERSION="$GITHUB_REF_NAME" sh scripts/build.sh
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+      - name: Check the program and its notes
+        run: |
+          sh scripts/release-notes.sh "$GITHUB_REF_NAME" > notes.md
+          ./dist/httpxray_"$GITHUB_REF_NAME"_linux_amd64 version | grep -F "$GITHUB_REF_NAME"
+          ./dist/httpxray_"$GITHUB_REF_NAME"_linux_amd64 -q -o "$RUNNER_TEMP/report" testdata/sample.jsonl
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "HTTPXRay $GITHUB_REF_NAME" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

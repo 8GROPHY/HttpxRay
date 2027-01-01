@@ -74,8 +74,8 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.StringVar(&cfg.Output.Dir, "o", cfg.Output.Dir, "write reports to this `directory`")
 	fs.StringVar(&cfg.Output.HTML, "oT", cfg.Output.HTML, "write an HTML report with statistics and charts to this `file`, e.g. report.html")
 	fs.StringVar(&cfg.Output.Name, "name", cfg.Output.Name, "base `name` of the report files")
-	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt (default all)")
-	fs.StringVar(&stdout, "stdout", "", "print one report `format` instead of the text summary")
+	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt,md,html (default all)")
+	fs.StringVar(&stdout, "stdout", "", "print one report `format` instead of the text summary; also urls")
 	fs.IntVar(&cfg.Output.MaxPerGroup, "max-per-group", cfg.Output.MaxPerGroup, "assets shown per group in text, 0 for all")
 	fs.IntVar(&cfg.Output.MaxGroups, "max-groups", cfg.Output.MaxGroups, "groups shown in text, 0 for all")
 	fs.BoolVar(&cfg.Output.ShowSecrets, "show-secrets", cfg.Output.ShowSecrets, "do not mask secrets in reports")
@@ -93,6 +93,11 @@ func (a *app) analyze(args []string) (int, error) {
 	list(&cfg.Scope.ExcludeStatus, "exclude-status", "skip these status `codes`")
 	list(&cfg.Scope.Classes, "class", "only analyse these response `classes`, e.g. live,auth")
 	list(&cfg.Scope.ExcludeClasses, "exclude-class", "skip these response `classes`")
+
+	list(&cfg.Scope.Files, "scope", "only analyse the domains in these `files`, one per line; \"!\" excludes")
+
+	list(&cfg.Compare.Baseline, "baseline", "compare with these earlier httpx output `files` and mark what is new")
+	fs.BoolVar(&cfg.Compare.OnlyNew, "only-new", cfg.Compare.OnlyNew, "only report findings that -baseline does not have")
 
 	list(&severities, "severity", "only report these `severities`")
 	fs.StringVar(&cfg.Filter.MinSeverity, "min-severity", cfg.Filter.MinSeverity, "lowest `severity` to report")
@@ -130,6 +135,14 @@ func (a *app) analyze(args []string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	switch baseline := cfg.Compare.Baseline; {
+	case cfg.Compare.OnlyNew && len(baseline) == 0:
+		return 0, usagef("-only-new needs an earlier scan to compare with, given with -baseline")
+	case fpOnly && len(baseline) > 0:
+		return 0, usagef("-fingerprint and -baseline exclude each other")
+	case contains(baseline, "-"):
+		return 0, usagef("-baseline cannot read standard input")
+	}
 	if fpOnly {
 		if noFP && flagSet(fs, "no-fingerprints") {
 			return 0, usagef("-fingerprint and -no-fingerprints exclude each other")
@@ -144,9 +157,11 @@ func (a *app) analyze(args []string) (int, error) {
 		if ext := strings.ToLower(filepath.Ext(cfg.Output.HTML)); ext != ".html" && ext != ".htm" {
 			return 0, usagef("-oT needs the name of the report, ending in .html, but got %q", cfg.Output.HTML)
 		}
-		opt.Targets = true
 	}
-	if (cfg.Output.Dir != "" || cfg.Output.HTML != "" || fpOnly) && !noFP {
+	// The HTML report shows the inventory and the counts per domain.
+	html := cfg.Output.HTML != "" || stdout == "html"
+	opt.Targets = html || (cfg.Output.Dir != "" && contains(cfg.Output.Formats, "html"))
+	if (cfg.Output.Dir != "" || html || fpOnly) && !noFP {
 		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
 			return 0, err
 		}
@@ -170,13 +185,23 @@ func (a *app) analyze(args []string) (int, error) {
 			return 0, usageError{err}
 		}
 	}
-	for _, f := range append(append([]string{}, cfg.Output.Formats...), stdout) {
-		if f != "" && !contains(report.Formats, f) {
+	for _, f := range cfg.Output.Formats {
+		if !contains(report.Formats, f) {
 			return 0, usagef("unknown report format %q (want %s)", f, strings.Join(report.Formats, ", "))
 		}
 	}
+	if known := append([]string{report.URLs}, report.Formats...); stdout != "" && !contains(known, stdout) {
+		return 0, usagef("unknown report format %q (want %s)", stdout, strings.Join(known, ", "))
+	}
 	if cfg.Output.Name == "" || cfg.Output.Name != filepath.Base(cfg.Output.Name) {
 		return 0, usagef("-name must be a plain file name")
+	}
+
+	if fpOnly {
+		cfg.Output.Formats = nil
+	}
+	if err := protectInputs(cfg, append(append([]string{}, files...), cfg.Compare.Baseline...)); err != nil {
+		return 0, err
 	}
 
 	start := time.Now()
@@ -190,7 +215,14 @@ func (a *app) analyze(args []string) (int, error) {
 			}
 		}
 	}
-	res, err := analyze.Run(a.ctx, *opt, a.sources(files))
+	var res *analyze.Result
+	if len(cfg.Compare.Baseline) > 0 {
+		opt.Baseline, err = analyze.NewBaseline(a.ctx, *opt, a.sources(cfg.Compare.Baseline))
+		opt.OnlyNew = cfg.Compare.OnlyNew
+	}
+	if err == nil {
+		res, err = analyze.Run(a.ctx, *opt, a.sources(files))
+	}
 	if progress {
 		fmt.Fprint(a.errOut, "\r\x1b[K")
 	}
@@ -204,9 +236,6 @@ func (a *app) analyze(args []string) (int, error) {
 	if cfg.Output.Dir != "" {
 		if err := os.MkdirAll(cfg.Output.Dir, 0o755); err != nil {
 			return 0, err
-		}
-		if fpOnly {
-			cfg.Output.Formats = nil
 		}
 		written = make([]string, len(cfg.Output.Formats))
 		errs := make([]error, len(written))
@@ -279,6 +308,32 @@ func (a *app) analyze(args []string) (int, error) {
 		}
 	}
 	return exitOK, nil
+}
+
+// protectInputs refuses to run when a report would replace a scan, as in
+// "-o . -name scan scan.jsonl".
+func protectInputs(cfg *config.Config, inputs []string) error {
+	var outputs []string
+	if cfg.Output.Dir != "" {
+		for _, f := range cfg.Output.Formats {
+			outputs = append(outputs, filepath.Join(cfg.Output.Dir, cfg.Output.Name+"."+f))
+		}
+	}
+	if cfg.Output.HTML != "" {
+		outputs = append(outputs, cfg.Output.HTML)
+	}
+	for _, o := range outputs {
+		to, err := os.Stat(o)
+		if err != nil {
+			continue
+		}
+		for _, in := range inputs {
+			if from, err := os.Stat(in); err == nil && os.SameFile(from, to) {
+				return usagef("the report %s would overwrite the input file %s; choose another -o or -name", o, in)
+			}
+		}
+	}
+	return nil
 }
 
 func contains(l []string, v string) bool {
@@ -372,6 +427,13 @@ func buildOptions(cfg *config.Config) (*analyze.Options, error) {
 	}
 	s, f := &opt.Scope, &opt.Filter
 	s.Domains, s.ExcludeDomains = lower(cfg.Scope.Domains), lower(cfg.Scope.ExcludeDomains)
+	for _, p := range cfg.Scope.Files {
+		in, out, err := input.ReadScope(p)
+		if err != nil {
+			return nil, usageError{err}
+		}
+		s.Domains, s.ExcludeDomains = append(s.Domains, in...), append(s.ExcludeDomains, out...)
+	}
 	s.Classes, s.ExcludeClasses = lower(cfg.Scope.Classes), lower(cfg.Scope.ExcludeClasses)
 	if s.Status, err = statuses(cfg.Scope.Status); err != nil {
 		return nil, err

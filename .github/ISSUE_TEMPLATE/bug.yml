@@ -1,0 +1,26 @@
+name: Bug
+description: HTTPXRay crashes, misreads a file or writes a wrong report
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste real scan data. Replace hosts with example.com and remove cookies, tokens and addresses.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      placeholder: httpxray -o report scan.jsonl
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of "httpxray version"
+    validations:
+      required: true

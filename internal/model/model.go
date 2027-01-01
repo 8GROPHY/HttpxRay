@@ -186,6 +186,7 @@ type Finding struct {
 	Rule     *RuleMeta
 	Field    string // the field that matched
 	Evidence string // what matched in it
+	New      bool   // the baseline does not have it
 }
 
 // Asset is a deduplicated URL with its findings.
@@ -203,4 +204,5 @@ type Asset struct {
 	Findings             []Finding
 	Fingerprint          uint64
 	Secrets              []string // sensitive text found on it, for masking
+	Change, Was          string   // difference from the baseline, if there is one
 }

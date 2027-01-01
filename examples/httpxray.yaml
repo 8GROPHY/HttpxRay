@@ -14,12 +14,18 @@ input:
 
 # Which records to analyse.
 scope:
+  files: []               # scope files, relative to this file: [scope.txt]
   domains: []             # [example.com, "*.api.example.net"]
   exclude_domains: []     # [status.example.com]
   status: []              # ["200", "300-399", "4xx"]
   exclude_status: []      # ["429"]
   classes: []             # [live, auth]
   exclude_classes: []     # [placeholder, waf-challenge]
+
+# Compare with an earlier scan.
+compare:
+  baseline: []            # httpx output files, relative to this file
+  only_new: false         # report only findings that the baseline lacks
 
 # Which findings to report.
 filter:
@@ -61,7 +67,7 @@ output:
   dir: ""                 # write reports here; empty prints a summary only
   html: ""                # write an HTML report to this file, e.g. report.html
   name: httpxray
-  formats: [json, jsonl, csv, txt]
+  formats: [json, jsonl, csv, txt, md, html]
   max_per_group: 10       # text report only, 0 for all
   max_groups: 200         # text report only, 0 for all
   show_secrets: false     # secrets are masked unless this is true

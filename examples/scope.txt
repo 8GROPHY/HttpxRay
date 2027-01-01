@@ -1,0 +1,8 @@
+# A programme's scope. Use it with: httpxray -scope scope.txt scan.jsonl
+# One domain, host, IP address or pattern per line. A domain covers its
+# subdomains; a pattern with "*" is compared with the whole host.
+example.com
+*.example.net
+
+# "!" excludes, and wins over the lines above.
+!status.example.com

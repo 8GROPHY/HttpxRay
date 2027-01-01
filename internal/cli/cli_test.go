@@ -27,7 +27,7 @@ func TestReportsAreWritten(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "Jenkins") || !strings.Contains(errOut, "Analysed 110 records") {
 		t.Fatalf("code %d\n%s\n%s", code, out, errOut)
 	}
-	for _, ext := range []string{"json", "jsonl", "csv", "txt"} {
+	for _, ext := range []string{"json", "jsonl", "csv", "txt", "md", "html"} {
 		if st, err := os.Stat(filepath.Join(dir, "scan."+ext)); err != nil || st.Size() == 0 {
 			t.Errorf("%s: %v", ext, err)
 		}

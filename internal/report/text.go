@@ -53,6 +53,9 @@ func writeText(w *bufio.Writer, r *analyze.Result, opt Options) error {
 		p("Malformed         %12s", Number(s.Malformed))
 	}
 	p("Findings          %12s  on %s assets, in %s groups", Number(s.Findings), Number(s.FlaggedAssets), Number(s.Groups))
+	if s.Changes != nil {
+		p("Since the baseline  %s", changeWords(s.Changes))
+	}
 	p("")
 	perSev := map[model.Severity]int{}
 	for i := range r.Groups {
@@ -67,6 +70,17 @@ func writeText(w *bufio.Writer, r *analyze.Result, opt Options) error {
 		title("Look at these first")
 		for _, a := range firstLook(r.Assets, 25, 3) {
 			p("%3d  %s  %s", a.Score, describeAsset(a, opt), paint(opt.Color, "dim", reasons(a)))
+		}
+	}
+
+	if len(r.Changes) > 0 {
+		title("New and changed since the baseline")
+		for i, a := range r.Changes {
+			if i == 25 {
+				p("... and %s more. The JSON and HTML reports list them.", Number(len(r.Changes)-i))
+				break
+			}
+			p("- %s", describeAsset(a, opt))
 		}
 	}
 
@@ -101,6 +115,9 @@ func writeText(w *bufio.Writer, r *analyze.Result, opt Options) error {
 				line := "    - " + describeAsset(h.Asset, opt)
 				if e := textutil.Clean(evidence(h.Asset, h.Finding, opt)); e != "" && e != h.Asset.Title && h.Finding.Field != "status" && h.Finding.Field != "subdomain" {
 					line += paint(opt.Color, "dim", "  "+h.Finding.Field+"="+textutil.Truncate(e, 100))
+				}
+				if h.Finding.New && h.Asset.Change != analyze.ChangeNewHost && h.Asset.Change != analyze.ChangeNewURL {
+					line += " (new finding)"
 				}
 				p("%s", line)
 			}
@@ -157,6 +174,10 @@ func describeAsset(a *model.Asset, opt Options) string {
 	}
 	if a.Title != "" {
 		s += " " + textutil.Truncate(maskText(a.Title, a, opt), 70)
+	}
+	if a.Change != "" {
+		quote := func(s string) string { return textutil.Truncate(s, 60) }
+		s += " " + paint(opt.Color, "bold", "("+changeLabel(a, quote)+")")
 	}
 	return s
 }

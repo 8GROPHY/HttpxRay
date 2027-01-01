@@ -73,6 +73,27 @@ same page and one shows something else, that one is reported.
 **Exposed origins** are pages that answer identically behind a CDN and from an address
 outside it. The second address may bypass the CDN's protection.
 
+## Comparing two scans
+
+`-baseline old.jsonl` analyses the earlier scan with the same rules and then marks what
+differs:
+
+| Mark | Meaning |
+| --- | --- |
+| New host | The earlier scan does not hold the host at all |
+| New address | The host is known, this port, path or scheme is not |
+| Changed | The same address answers with another status or title, or answers for the first time |
+| Gone | It answered before and is absent now. Only counted, since httpx leaves out hosts that do not answer. |
+| New finding | No address of the host had this finding, or the address is new |
+
+- Titles are compared without digits and hostnames, so counters and dates are no change.
+- Rate-limited answers are never compared, because they describe the scan.
+- Scope flags apply to both scans. Finding filters do not change what counts as new.
+- Scan both times with the same httpx flags. Fields that only the later scan has lead to
+  findings that are new to the report but not to the target.
+- If the baseline is a list of hosts, only new hosts are marked, and every finding that
+  needs a response is new.
+
 ## Severity, confidence and score
 
 - **Severity** (`info` to `critical`) says how urgently to look.
@@ -93,7 +114,9 @@ statistics and lists of vulnerability and data exposure indicators. See
 
 ## Reports
 
-An [HTML report](output.md#html) with statistics and charts, a text report to read, CSV for spreadsheets, and JSON and JSONL for programs. See
+An [HTML report](output.md#html) with statistics and charts, a text report to read, a
+[Markdown checklist](output.md#markdown) for notes, CSV for spreadsheets, and JSON and JSONL
+for programs. See
 [report formats](output.md). Secrets are masked in all of them, formulas in CSV cells
 are disarmed, and control characters from scanned pages are removed.
 

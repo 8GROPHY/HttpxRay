@@ -1,4 +1,4 @@
-// Package report writes analysis results as JSON, JSONL, CSV, text and HTML.
+// Package report writes analysis results as JSON, JSONL, CSV, text, Markdown and HTML.
 package report
 
 import (
@@ -23,9 +23,11 @@ import (
 // SchemaVersion identifies the layout of the JSON reports.
 const SchemaVersion = 1
 
-// Formats lists the report formats of -format and -stdout. HTML has its own
-// flag, -oT.
-var Formats = []string{"json", "jsonl", "csv", "txt"}
+// Formats lists the report formats of -format. -stdout also knows "urls".
+var Formats = []string{"json", "jsonl", "csv", "txt", "md", "html"}
+
+// URLs is the format with one address per line, for other tools.
+const URLs = "urls"
 
 // Options controls report contents.
 type Options struct {
@@ -51,6 +53,10 @@ func Write(w io.Writer, format string, r *analyze.Result, opt Options) error {
 		err = writeCSV(bw, r, opt)
 	case "txt":
 		err = writeText(bw, r, opt)
+	case "md":
+		err = writeMarkdown(bw, r, opt)
+	case URLs:
+		err = writeURLs(bw, r, opt)
 	case "html":
 		err = writeHTML(bw, r, opt)
 	default:
@@ -113,12 +119,7 @@ func maskText(s string, a *model.Asset, opt Options) string {
 	if opt.ShowSecrets {
 		return s
 	}
-	for _, v := range a.Secrets {
-		if len(v) >= 6 {
-			s = strings.ReplaceAll(s, v, textutil.Redact(v))
-		}
-	}
-	return s
+	return textutil.Mask(s, a.Secrets)
 }
 
 // hasSecret reports whether anything on the asset is sensitive, in which
@@ -152,6 +153,7 @@ type findingJSON struct {
 	Confidence model.Confidence `json:"confidence"`
 	Field      string           `json:"field,omitempty"`
 	Evidence   string           `json:"evidence,omitempty"`
+	New        bool             `json:"new,omitempty"`
 }
 
 type assetJSON struct {
@@ -170,17 +172,20 @@ type assetJSON struct {
 	CNAME         []string      `json:"cname,omitempty"`
 	CDN           string        `json:"cdn,omitempty"`
 	Tech          []string      `json:"tech,omitempty"`
+	Change        string        `json:"change,omitempty"`
+	Was           string        `json:"was,omitempty"`
 	Findings      []findingJSON `json:"findings"`
 }
 
 func toFinding(a *model.Asset, f *model.Finding, opt Options) findingJSON {
-	return findingJSON{f.Rule.ID, f.Rule.Name, f.Rule.Category, f.Rule.Severity, f.Rule.Confidence, f.Field, evidence(a, f, opt)}
+	return findingJSON{f.Rule.ID, f.Rule.Name, f.Rule.Category, f.Rule.Severity, f.Rule.Confidence, f.Field, evidence(a, f, opt), f.New}
 }
 
 func toAsset(a *model.Asset, opt Options) assetJSON {
 	out := assetJSON{URL: maskedLink(a.URL, a, opt), Host: a.Host, Domain: a.Root, Score: a.Score, Class: a.Class, StatusCode: a.StatusCode,
 		Title: maskText(a.Title, a, opt), WebServer: a.WebServer, ContentType: a.ContentType, ContentLength: a.ContentLength,
-		Location: maskedLink(a.Location, a, opt), IP: a.IP, CNAME: a.CNAME, CDN: a.CDNName, Tech: a.Tech, Findings: make([]findingJSON, 0, len(a.Findings))}
+		Location: maskedLink(a.Location, a, opt), IP: a.IP, CNAME: a.CNAME, CDN: a.CDNName, Tech: a.Tech,
+		Change: a.Change, Was: a.Was, Findings: make([]findingJSON, 0, len(a.Findings))}
 	for i := range a.Findings {
 		out.Findings = append(out.Findings, toFinding(a, &a.Findings[i], opt))
 	}
@@ -203,6 +208,19 @@ type groupJSON struct {
 	Score  int      `json:"score"`
 	Count  int      `json:"count"`
 	URLs   []string `json:"urls"`
+}
+
+// changeJSON is an asset that differs from the baseline, with or without
+// findings.
+type changeJSON struct {
+	URL        string `json:"url"`
+	Host       string `json:"host"`
+	Change     string `json:"change"`
+	Was        string `json:"was,omitempty"`
+	StatusCode int    `json:"status_code"`
+	Title      string `json:"title,omitempty"`
+	Class      string `json:"class"`
+	Score      int    `json:"score"`
 }
 
 // writeJSON streams one document: a header, the rules that matched, findings
@@ -265,8 +283,26 @@ func writeJSON(w *bufio.Writer, r *analyze.Result, opt Options) error {
 	if err := list("assets", len(r.Assets), func(i int) any { return toAsset(r.Assets[i], opt) }); err != nil {
 		return err
 	}
+	if r.Changes != nil {
+		if err := list("changes", len(r.Changes), func(i int) any {
+			a := r.Changes[i]
+			return changeJSON{maskedLink(a.URL, a, opt), a.Host, a.Change, a.Was, a.StatusCode, maskText(a.Title, a, opt), a.Class, a.Score}
+		}); err != nil {
+			return err
+		}
+	}
 	_, err = w.WriteString("}\n")
 	return err
+}
+
+// writeURLs writes the address of every asset with findings, best score first.
+func writeURLs(w *bufio.Writer, r *analyze.Result, opt Options) error {
+	for _, a := range r.Assets {
+		if _, err := w.WriteString(textutil.Clean(maskedLink(a.URL, a, opt)) + "\n"); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // writeJSONL writes one asset per line, best score first.
@@ -284,7 +320,7 @@ func writeJSONL(w *bufio.Writer, r *analyze.Result, opt Options) error {
 }
 
 var csvHeader = []string{"severity", "confidence", "score", "category", "rule", "name", "url", "domain", "status_code",
-	"class", "title", "webserver", "ip", "cdn", "tech", "field", "evidence", "next_steps"}
+	"class", "title", "webserver", "ip", "cdn", "tech", "field", "evidence", "next_steps", "change", "new"}
 
 // csvCell stops spreadsheets from running remote-controlled text as a formula.
 func csvCell(s string) string {
@@ -308,7 +344,7 @@ func writeCSV(w *bufio.Writer, r *analyze.Result, opt Options) error {
 			if err := cw.Write([]string{m.Severity.String(), m.Confidence.String(), strconv.Itoa(a.Score), m.Category, m.ID,
 				csvCell(m.Name), csvCell(maskedLink(a.URL, a, opt)), csvCell(a.Root), strconv.Itoa(a.StatusCode), a.Class, csvCell(maskText(a.Title, a, opt)),
 				csvCell(a.WebServer), csvCell(a.IP), csvCell(a.CDNName), csvCell(strings.Join(a.Tech, "; ")), h.Finding.Field,
-				csvCell(evidence(h.Asset, h.Finding, opt)), csvCell(m.NextSteps)}); err != nil {
+				csvCell(evidence(h.Asset, h.Finding, opt)), csvCell(m.NextSteps), a.Change, map[bool]string{true: "yes"}[h.Finding.New]}); err != nil {
 				return err
 			}
 		}

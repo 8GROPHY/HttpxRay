@@ -41,12 +41,14 @@ dropped when any file holds a response for that host.
 
 ## Filters
 
-Scope flags decide what is analysed: `-domain`, `-exclude-domain`, `-status`,
+Scope flags decide what is analysed: `-scope`, `-domain`, `-exclude-domain`, `-status`,
 `-exclude-status`, `-class`, `-exclude-class`.
 
 Finding flags decide what is reported: `-severity`, `-min-severity`,
 `-min-confidence`, `-min-score`, `-category`, `-tag`, `-rule`, and
 `-exclude-category`, `-exclude-tag`, `-exclude-rule`.
+
+`-only-new` reports only what an earlier scan, given with `-baseline`, does not have.
 
 Lists may be comma-separated or repeated. Domains cover their subdomains; a
 value with `*` is matched against the whole host. Statuses accept `200`,
@@ -98,11 +100,16 @@ suppress:
     note: intentionally public
 ```
 
+Paths of signatures, catalogues, scope files and baselines are relative to the file.
+
 ## Performance
 
 Files are streamed, never loaded whole. Memory grows with the number of unique
 URLs (a few dozen bytes each) and with the assets that have findings. Use
 `-workers` to limit CPU use.
+
+`-baseline` reads both scans one after the other, which doubles the time. It remembers a few
+dozen bytes per address of the earlier one.
 
 The technology inventory keeps every asset in memory, about 2 KB each at the peak,
 and writes one file per technology, which takes most of the extra time. Use

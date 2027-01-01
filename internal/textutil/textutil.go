@@ -97,6 +97,17 @@ func Truncate(s string, n int) string {
 	return string([]rune(s)[:n-3]) + "..."
 }
 
+// Mask redacts the secrets wherever they occur in s. Very short ones are left
+// alone, since they would match ordinary text.
+func Mask(s string, secrets []string) string {
+	for _, v := range secrets {
+		if len(v) >= 6 {
+			s = strings.ReplaceAll(s, v, Redact(v))
+		}
+	}
+	return s
+}
+
 // Redact keeps just enough of a secret to recognise it.
 func Redact(s string) string {
 	r := []rune(s)

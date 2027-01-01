@@ -13,7 +13,7 @@ httpxray -o report scan.jsonl
 ```
 
 1. `inspect` confirms that the file is complete and shows which fields are empty.
-2. Open `report/httpxray.txt`. "Look at these first" lists the best assets, at most
+2. Open `report/httpxray.html` in a browser, or `report/httpxray.txt`. "Look at these first" lists the best assets, at most
    three per domain.
 3. Follow each finding's "Next" line by hand.
 4. Open `report/fingerprints/report.txt` for the overall picture.
@@ -24,7 +24,8 @@ httpxray -o report scan.jsonl
 httpxray -domain example.com -min-severity medium -min-confidence firm -o report-example scan.jsonl
 ```
 
-Scope flags keep other programmes out of both reports and inventory.
+If the programme has many domains or exclusions, list them in a file and use
+[`-scope`](cli.md#-scope). Scope flags keep other programmes out of both reports and inventory.
 
 ## "Who runs this product?"
 
@@ -40,6 +41,7 @@ cat report/fingerprints/technologies/devops-monitoring/jenkins.txt
 ## Takeover candidates
 
 ```sh
+httpxray -q -stdout urls -category takeover scan.jsonl
 httpxray -q -stdout jsonl -category takeover scan.jsonl | jq -r '[.score, .url, .findings[0].name] | @tsv'
 ```
 
@@ -65,15 +67,31 @@ httpxray -config programme.yaml scan.jsonl
 httpxray -o report new.jsonl old.txt subdomains.txt
 ```
 
-## Compare two scans
+## Watch a programme
+
+Keep each scan and compare the next one with it:
 
 ```sh
-httpxray -q -stdout jsonl old.jsonl | jq -r '.url as $u | .findings[] | "\($u) \(.rule)"' | sort > old.list
-httpxray -q -stdout jsonl new.jsonl | jq -r '.url as $u | .findings[] | "\($u) \(.rule)"' | sort > new.list
-comm -13 old.list new.list
+httpx -l hosts.txt -json -irh -favicon -tls-grab -o today.jsonl
+httpxray -baseline yesterday.jsonl -only-new -scope scope.txt -o report today.jsonl
 ```
 
-The last command prints findings that are only in the new scan.
+In a scheduled job, exit code 3 means there is news worth reading:
+
+```sh
+httpxray -q -baseline yesterday.jsonl -only-new -fail-on medium -o report today.jsonl
+```
+
+"Changes" in the HTML report also lists new and changed assets without findings. Use the
+same httpx flags for both scans; [the comparison](features.md#comparing-two-scans) explains
+why.
+
+## Work through a long list
+
+Open `report/httpxray.html`, go to Assets and tick "Checked" as you go. Set "Show" to "Not
+checked yet" to see what is left. The marks stay in your browser, also for the next report,
+until an asset's findings change. If you keep notes in Obsidian, Notion or GitHub, paste
+`report/httpxray.md`, a checklist of the 50 best assets.
 
 ## Use it in a pipeline
 

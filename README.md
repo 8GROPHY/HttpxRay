@@ -25,10 +25,10 @@ HTTPXRay turns the output of ProjectDiscovery's
 list of things worth a bug bounty hunter's time.
 
 <p align="center">
-  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="760" alt="Demo: inspecting a scan, ranking its hosts, filtering for takeover candidates, listing technologies and saving reports with HTTPXRay"></a>
+  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="760" alt="Demo: inspecting a scan, ranking its hosts, filtering for takeover candidates, comparing it with an earlier scan, listing technologies and saving reports with HTTPXRay"></a>
 </p>
 
-<p align="center"><sub>A 50-second tour on made-up data. Also available as an <a href="assets/demo.mp4">MP4 video</a>.</sub></p>
+<p align="center"><sub>A one-minute tour on made-up data. Also available as an <a href="assets/demo.mp4">MP4 video</a>.</sub></p>
 
 A large scan is mostly noise: block pages, parked names, thousands of copies of
 the same error. HTTPXRay reads the file you already have and tells you which
@@ -57,17 +57,29 @@ the program is built without Go's networking packages, and
 - Correlation: an admin panel on a test host outranks either fact alone. It also
   finds pages served both behind and outside a CDN, and unique applications on
   otherwise uniform domains.
+- Compares a scan with an earlier one and shows only what is new: hosts, addresses,
+  changed answers and findings.
+- Reads a programme's scope from a file, exclusions included.
 - Merges duplicates across files and keeps the record with the most detail.
 - Severity, confidence and a 0-100 score, with filters for all of them.
-- Reports in JSON, JSONL, CSV and text, and a single-file HTML report with statistics
-  and charts. Secrets are masked by default.
+- Reports in JSON, JSONL, CSV and text, a Markdown checklist for your notes, and a
+  single-file HTML report with statistics, charts and a way to tick off what you have
+  checked. Secrets are masked by default.
 - Fast: a scan of about 400,000 records takes 5 to 7 seconds on a
   four-core desktop, using about 300 MB of memory. With the technology inventory
   it takes 15 to 25 seconds and about 800 MB.
 
 ## Install
 
-With Go 1.25 or newer, from a checkout of this repository:
+Download a program for Windows, macOS, Linux or FreeBSD from
+[Releases](https://github.com/8GROPHY/HttpxRay/releases), or install it with Go 1.25 or
+newer:
+
+```sh
+go install github.com/8GROPHY/httpxray/cmd/httpxray@latest
+```
+
+To build from a checkout of this repository:
 
 ```sh
 go build -trimpath -o bin/ ./cmd/httpxray
@@ -85,12 +97,14 @@ httpx -l hosts.txt -json -irh -favicon -tls-grab -o scan.jsonl
 # Read the summary in the terminal
 httpxray scan.jsonl
 
-# Write report/httpxray.json, .jsonl, .csv and .txt, and the technology
-# inventory in report/fingerprints
+# Write every report to a directory: open report/httpxray.html first
 httpxray -o report scan.jsonl
 
-# Write an HTML report with statistics and charts
+# Write only the HTML report
 httpxray -oT report.html scan.jsonl
+
+# Next week: what is new since the last scan?
+httpxray -baseline scan.jsonl -only-new new-scan.jsonl
 
 # Only ask what is running: technologies, versions, servers and ports
 httpxray -fingerprint scan.jsonl
@@ -113,7 +127,10 @@ This is part of the result. All hosts in it are made up.
 httpxray -domain example.com -min-severity medium -min-confidence firm scan.jsonl
 
 # Takeover candidates as a plain URL list
-httpxray -q -stdout jsonl -category takeover scan.jsonl | jq -r .url
+httpxray -q -stdout urls -category takeover scan.jsonl
+
+# Stay inside a programme's scope, listed in a file
+httpxray -scope scope.txt scan.jsonl
 
 # Ignore rate-limited answers and placeholder pages
 httpxray -exclude-status 429 -exclude-class placeholder,waf-challenge scan.jsonl
@@ -131,6 +148,25 @@ httpxray inspect scan.jsonl
 httpxray -q -fail-on critical scan.jsonl
 ```
 
+## Watch for changes
+
+New hosts and changed answers are where bugs are still unclaimed. Keep your last scan and
+compare the next one with it:
+
+```sh
+httpxray -baseline last-week.jsonl -only-new -o report today.jsonl
+```
+
+```text
+Since the baseline  3 new hosts, 0 new addresses on known hosts, 1 changed, 1 gone, 13 new findings
+
+- https://jenkins.dev.example.com/ [200] Dashboard [Jenkins] (new host)
+- https://files.example.com/ [200] Index of / (was [403] 403 Forbidden)
+```
+
+[How the comparison works](docs/features.md#comparing-two-scans) ·
+[Use it in a pipeline](docs/workflows.md#watch-a-programme)
+
 ## HTML report
 
 ```sh
@@ -140,8 +176,8 @@ httpxray -oT report.html scan.jsonl
 <p align="center"><img src="assets/html-report.png" width="760" alt="HTML report for a synthetic scan: key figures, key points, findings by severity and the assets to look at first"></p>
 
 One file to open in a browser, print or share: a summary, charts of findings, responses,
-targets and technologies, and tables to search and sort. It loads nothing from the
-network. [Report formats](docs/output.md#html) describes every section.
+targets and technologies, and tables to search and sort. Tick off assets as you check them;
+the marks carry over to your next report. It loads nothing from the network. [Report formats](docs/output.md#html) describes every section.
 
 ## Fingerprinting
 
@@ -213,8 +249,8 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | `-o DIRECTORY` | Write reports to this directory. |
 | `-oT FILE` | Write an HTML report with statistics and charts to this file, e.g. report.html. |
 | `-name NAME` | Base name of the report files (default httpxray). |
-| `-format FORMATS` | Report formats for `-o`: json,jsonl,csv,txt (default all). |
-| `-stdout FORMAT` | Print one report format instead of the text summary. |
+| `-format FORMATS` | Report formats for `-o`: json,jsonl,csv,txt,md,html (default all). |
+| `-stdout FORMAT` | Print one report format instead of the text summary; also urls. |
 | `-max-per-group INT` | Assets shown per group in text, 0 for all (default 10). |
 | `-max-groups INT` | Groups shown in text, 0 for all (default 200). |
 | `-show-secrets` | Do not mask secrets in reports. |
@@ -226,12 +262,20 @@ The [command line reference](docs/cli.md) explains each one with an example.
 
 | Flag | Meaning |
 | --- | --- |
+| `-scope FILES` | Only analyse the domains in these files, one per line; "!" excludes. |
 | `-domain DOMAINS` | Only analyse these domains and their subdomains, or host globs. |
 | `-exclude-domain DOMAINS` | Skip these domains. |
 | `-status CODES` | Only analyse these status codes, e.g. 200,300-399,4xx. |
 | `-exclude-status CODES` | Skip these status codes. |
 | `-class CLASSES` | Only analyse these response classes, e.g. live,auth. |
 | `-exclude-class CLASSES` | Skip these response classes. |
+
+**Comparison with an earlier scan**
+
+| Flag | Meaning |
+| --- | --- |
+| `-baseline FILES` | Compare with these earlier httpx output files and mark what is new. |
+| `-only-new` | Only report findings that `-baseline` does not have. |
 
 **Filters: which findings to report**
 
@@ -265,6 +309,7 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | `-no-builtin` | Do not load the built-in signatures. |
 | `-no-outliers` | Skip the outlier analysis. |
 | `-no-origins` | Skip the exposed-origin analysis. |
+
 ## Reading the results
 
 - **Severity** (info to critical) is how urgently to look. Nothing is verified
