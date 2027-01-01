@@ -77,8 +77,8 @@ func TestHTMLIsSelfContained(t *testing.T) {
 }
 
 func TestHTMLLimitsKeepTotals(t *testing.T) {
-	defer func(a, b int) { htmlMaxAssets, htmlMaxTargets = a, b }(htmlMaxAssets, htmlMaxTargets)
-	htmlMaxAssets, htmlMaxTargets = 2, 1
+	defer func(a, b, c int) { htmlMaxAssets, htmlMaxTargets, htmlExamples = a, b, c }(htmlMaxAssets, htmlMaxTargets, htmlExamples)
+	htmlMaxAssets, htmlMaxTargets, htmlExamples = 2, 1, 1
 	rule := &model.RuleMeta{ID: "r", Name: "R", Category: "c", Severity: model.Low}
 	crit := &model.RuleMeta{ID: "x", Name: "X", Category: "c", Severity: model.Critical}
 	r := &analyze.Result{Targets: []analyze.Target{{Domain: "big.example", Assets: 9, Hosts: 9}, {Domain: "small.example", Assets: 1, Hosts: 1}}}
@@ -92,13 +92,14 @@ func TestHTMLLimitsKeepTotals(t *testing.T) {
 	r.Groups = append(r.Groups, analyze.Group{Rule: crit, Domain: last.Root, Hits: []analyze.Hit{{Asset: last, Finding: &last.Findings[0]}}})
 	r.Summary = analyze.Summary{Assets: 10, Findings: 6, FlaggedAssets: 6}
 	out, d := htmlReport(t, r, Options{})
-	if len(d.Assets) != 2 || len(d.Targets) != 1 || d.Targets[0].Domain != "small.example" {
+	// The third asset is the only example of its issue and its domain.
+	if len(d.Assets) != 3 || d.Assets[2].URL != last.URL || len(d.Targets) != 1 || d.Targets[0].Domain != "small.example" {
 		t.Errorf("limits: %d assets, targets %+v", len(d.Assets), d.Targets)
 	}
 	if d.Rules[0].Assets != 5 || d.Targets[0].Sev != [5]int{1} || d.Targets[0].Flagged != 1 {
 		t.Errorf("totals: %+v %+v", d.Rules, d.Targets)
 	}
-	for _, s := range []string{"the 2 highest-scoring assets, of 6", "the 1 domains with the most serious findings, of 2"} {
+	for _, s := range []string{"lists 3 of 6 assets", "lists 1 of 2 domains"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("no note %q", s)
 		}
@@ -108,5 +109,37 @@ func TestHTMLLimitsKeepTotals(t *testing.T) {
 func TestHTMLEmpty(t *testing.T) {
 	if out, _ := htmlReport(t, &analyze.Result{}, Options{}); !strings.Contains(out, "nothing to report") || !strings.HasSuffix(out, "</html>\n") {
 		t.Error("empty result")
+	}
+}
+
+// The overview must not repeat one widespread issue.
+func TestHTMLStartWith(t *testing.T) {
+	common, rare := &model.RuleMeta{ID: "common"}, &model.RuleMeta{ID: "rare"}
+	var in []*model.Asset
+	for i := range 20 {
+		in = append(in, &model.Asset{Root: "a", Score: 90 - i, Findings: []model.Finding{{Rule: common}}})
+	}
+	in = append(in, &model.Asset{Root: "a", Score: 5, Findings: []model.Finding{{Rule: rare}, {Rule: common}}})
+	if got := startWith(in, 8); len(got) != 2 || got[0].Score != 90 || got[1].Score != 5 {
+		t.Errorf("%d assets: %+v", len(got), got)
+	}
+}
+
+// Every menu entry and filter link must lead to a view that exists.
+func TestHTMLLinks(t *testing.T) {
+	r := result()
+	r.Summary.Changes = &analyze.Changes{}
+	out, _ := htmlReport(t, r, Options{})
+	links := regexp.MustCompile(`href="#([a-z]+)`).FindAllStringSubmatch(out, -1)
+	if len(links) < 12 {
+		t.Errorf("only %d links", len(links))
+	}
+	for _, m := range links {
+		if !strings.Contains(out, `<section id="`+m[1]+`"`) {
+			t.Errorf("no view #%s", m[1])
+		}
+	}
+	if strings.Count(out, "<h1 ") != strings.Count(out, "<section ") {
+		t.Error("a view has no heading")
 	}
 }

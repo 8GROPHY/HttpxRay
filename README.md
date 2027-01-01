@@ -173,11 +173,12 @@ Since the baseline  3 new hosts, 0 new addresses on known hosts, 1 changed, 1 go
 httpxray -oT report.html scan.jsonl
 ```
 
-<p align="center"><img src="assets/html-report.png" width="760" alt="HTML report for a synthetic scan: key figures, key points, findings by severity and the assets to look at first"></p>
+<p align="center"><img src="assets/html-report.png" width="760" alt="HTML report for a synthetic scan: menu, findings by severity, key figures and the assets to start with"></p>
 
-One file to open in a browser, print or share: a summary, charts of findings, responses,
-targets and technologies, and tables to search and sort. Tick off assets as you check them;
-the marks carry over to your next report. It loads nothing from the network. [Report formats](docs/output.md#html) describes every section.
+One file to open in a browser, print or share. The menu leads from an overview to issues,
+assets, domains and technologies, each with search, filters and details beside the list. Tick
+off assets as you check them; the marks carry over to your next report. It loads nothing from
+the network. [Report formats](docs/output.md#html) describes every view.
 
 ## Fingerprinting
 

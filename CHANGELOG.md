@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0
+
+- New interface for the HTML report. A menu opens one view at a time: overview, issues, assets,
+  domains, changes, technology and scan details.
+- Issues are listed once each, with meaning, next step and examples, and lead to their assets.
+- Details open beside the list, with previous and next. Severity buttons show counts and combine
+  with search and other filters. Views and filters can be bookmarked.
+- Compact rows, rows per page and the theme are remembered. Better on phones, in print, with a
+  keyboard and with a screen reader.
+- On large scans the list of assets includes examples of every issue, not only the best scores.
+
 ## 1.0.0
 
 First stable release.
