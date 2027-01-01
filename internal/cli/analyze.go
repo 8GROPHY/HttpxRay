@@ -64,11 +64,13 @@ func (a *app) analyze(args []string) (int, error) {
 	var (
 		severities, noOutliers, noOrigins = []string(nil), false, false
 		noBuiltin, quiet, noColor, noFP   bool
+		fpOnly                            bool
 		stdout, failOn                    string
 	)
 	list := func(to *[]string, name, help string) { fs.Var(&listFlag{to: to}, name, help) }
 
 	fs.String("config", "", "read settings from this YAML `file`; flags override it")
+	fs.BoolVar(&fpOnly, "fingerprint", false, "only fingerprint the files: print the technology report, or write it with -o")
 	fs.StringVar(&cfg.Output.Dir, "o", cfg.Output.Dir, "write reports to this `directory`")
 	fs.StringVar(&cfg.Output.Name, "name", cfg.Output.Name, "base `name` of the report files")
 	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt (default all)")
@@ -110,8 +112,7 @@ func (a *app) analyze(args []string) (int, error) {
 	list(&cfg.Fingerprint.Modules, "fingerprint-modules", "fingerprint `modules` to run: tech,server,rules,network,wordpress,cpe (default all)")
 	list(&cfg.Fingerprint.Paths, "fingerprint-files", "add technology catalogue `files` or directories")
 	fs.Usage = func() {
-		fmt.Fprintln(a.errOut, "Usage: httpxray analyze [flags] FILE...\n\nLists may be comma-separated or repeated.")
-		fs.PrintDefaults()
+		printFlags(a.errOut, fs)
 	}
 
 	files, err := parseMixed(fs, args)
@@ -128,7 +129,16 @@ func (a *app) analyze(args []string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	if cfg.Output.Dir != "" && !noFP {
+	if fpOnly {
+		if noFP && flagSet(fs, "no-fingerprints") {
+			return 0, usagef("-fingerprint and -no-fingerprints exclude each other")
+		}
+		if stdout != "" && !contains(report.FingerprintFormats, stdout) {
+			return 0, usagef("with -fingerprint, -stdout can be %s", strings.Join(report.FingerprintFormats, ", "))
+		}
+		noFP = false
+	}
+	if (cfg.Output.Dir != "" || fpOnly) && !noFP {
 		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
 			return 0, err
 		}
@@ -187,6 +197,9 @@ func (a *app) analyze(args []string) (int, error) {
 		if err := os.MkdirAll(cfg.Output.Dir, 0o755); err != nil {
 			return 0, err
 		}
+		if fpOnly {
+			cfg.Output.Formats = nil
+		}
 		written = make([]string, len(cfg.Output.Formats))
 		errs := make([]error, len(written))
 		done := make(chan struct{})
@@ -213,6 +226,15 @@ func (a *app) analyze(args []string) (int, error) {
 		}
 	}
 	switch {
+	case fpOnly && (stdout != "" || !quiet):
+		format := stdout
+		if format == "" {
+			format = "txt"
+			ropt.Color, ropt.Brief = !noColor && isTerminal(a.out), cfg.Output.Dir != ""
+		}
+		if err := report.WriteFingerprint(a.out, format, res, ropt); err != nil {
+			return 0, err
+		}
 	case stdout != "":
 		if err := report.Write(a.out, stdout, res, ropt); err != nil {
 			return 0, err

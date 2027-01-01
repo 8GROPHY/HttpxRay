@@ -34,6 +34,7 @@ type Options struct {
 	MaxGroups   int // groups listed in text; 0 lists all
 	ShowSecrets bool
 	Color       bool
+	Brief       bool // technology report: only statistics, ports and web servers
 }
 
 // Write writes one report.

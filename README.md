@@ -1,8 +1,30 @@
-# HTTPXRay
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
+    <img src="assets/banner-light.svg" width="760" alt="HTTPXRay: see through your httpx scans, without touching a target">
+  </picture>
+</p>
+
+<p align="center">
+  <a href="https://github.com/8GROPHY/HttpxRay/actions/workflows/ci.yml"><img src="https://github.com/8GROPHY/HttpxRay/actions/workflows/ci.yml/badge.svg?branch=main" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-101A2B" alt="MIT licence"></a>
+  <img src="https://img.shields.io/badge/go-1.25%2B-101A2B" alt="Go 1.25 or newer">
+  <img src="https://img.shields.io/badge/network%20requests-none-FFB224" alt="No network requests">
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#commands">Commands</a> ·
+  <a href="#flags">Flags</a> ·
+  <a href="docs/workflows.md">Workflows</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
 HTTPXRay turns the output of ProjectDiscovery's
 [httpx](https://github.com/projectdiscovery/httpx) into a ranked, categorised
 list of things worth a bug bounty hunter's time.
+
+<p align="center"><img src="assets/terminal.svg" width="760" alt="HTTPXRay output for a synthetic scan: assets ranked by score, each with its reasons"></p>
 
 A large scan is mostly noise: block pages, parked names, thousands of copies of
 the same error. HTTPXRay reads the file you already have and tells you which
@@ -61,6 +83,9 @@ httpxray scan.jsonl
 # Write report/httpxray.json, .jsonl, .csv and .txt, and the technology
 # inventory in report/fingerprints
 httpxray -o report scan.jsonl
+
+# Only ask what is running: technologies, versions, servers and ports
+httpxray -fingerprint scan.jsonl
 ```
 
 Try it on the synthetic data in this repository:
@@ -69,16 +94,7 @@ Try it on the synthetic data in this repository:
 httpxray testdata/sample.jsonl
 ```
 
-Part of the output:
-
-```text
-Look at these first
--------------------
- 87  https://test.example.com/ [200] phpinfo()  (phpinfo() output; Information exposure on a non-production host; End-of-life PHP)
- 81  https://jenkins.dev.example.com/ [200] Dashboard [Jenkins]  (Jenkins; Management interface on a non-production host; Non-production host)
- 79  https://db.example.com/ [200] phpMyAdmin  (phpMyAdmin; Management interface on outdated software; End-of-life PHP)
- 65  https://promo.example.com/ [404] 404 Not Found  (S3 bucket does not exist; Unclaimed service fingerprint in body)
-```
+The picture above shows part of the result. All hosts in it are made up.
 
 ## Common tasks
 
@@ -105,9 +121,18 @@ httpxray inspect scan.jsonl
 httpxray -q -fail-on critical scan.jsonl
 ```
 
-## Technology inventory
+## Fingerprinting
 
-With `-o DIR`, HTTPXRay also writes `DIR/fingerprints`:
+`-fingerprint` takes httpx output files and reports what runs on them. Six modules
+read technologies, server headers, catalogue rules, networks, WordPress data and CPEs.
+
+```sh
+httpxray -fingerprint scan.jsonl                  # print the report
+httpxray -fingerprint -o report scan.jsonl        # write one file per technology
+httpxray -q -fingerprint -stdout csv scan.jsonl   # one row per asset, for other tools
+```
+
+With `-o DIR`, here and in a normal run, the inventory goes to `DIR/fingerprints`:
 
 ```text
 fingerprints/
@@ -124,26 +149,99 @@ fingerprints/
     data-exposure.csv            secrets, debug pages, listings, internal names
 ```
 
-Use `-no-fingerprints` to skip it. The [output reference](docs/output.md#technology-inventory)
-explains each file, and [your own catalogue](docs/signatures.md#technology-catalogue)
-can add technologies, versions and ports.
+[Fingerprinting](docs/fingerprinting.md) explains the modules and how to add your own
+technologies and ports.
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `httpxray [analyze] [flags] FILE...` | Analyse files. `-` reads standard input. |
-| `httpxray inspect FILE...` | Show format, record counts and field coverage. |
-| `httpxray rules list` | List rules. Filters: `-category`, `-tag`, `-min-severity`. |
-| `httpxray rules show ID...` | Show rules in full. Globs work. |
-| `httpxray rules validate PATH...` | Check signature files. |
+| `httpxray [analyze] [flags] FILE...` | Analyse httpx output. `-` reads standard input. |
+| `httpxray -fingerprint [flags] FILE...` | Identify technologies, servers and ports only. |
+| `httpxray inspect FILE...` | Show format, record counts and field coverage, and which httpx flags would help. |
+| `httpxray rules list [filters]` | List detection rules. Filters: `-category`, `-tag`, `-min-severity`. |
+| `httpxray rules show ID...` | Show rules in full. Globs such as `"panel-*"` work. |
+| `httpxray rules validate PATH...` | Check your signature files. |
 | `httpxray fingerprints list` | List fingerprint modules and known technologies. |
-| `httpxray fingerprints validate PATH...` | Check technology catalogue files. |
+| `httpxray fingerprints validate PATH...` | Check your technology catalogue files. |
 | `httpxray config init [PATH]` | Write a commented configuration file. |
+| `httpxray version` | Show version and platform. |
+| `httpxray help [COMMAND]` | Show help. `httpxray help analyze` lists every flag. |
 
-`httpxray analyze -h` lists every flag. Exit codes: 0 success, 1 error, 2 wrong
-usage, 3 `-fail-on` matched.
+Exit codes: 0 success, 1 error, 2 wrong usage, 3 `-fail-on` matched.
 
+## Flags
+
+Flags work before or after the file names. Lists may be comma-separated or repeated.
+The [command line reference](docs/cli.md) explains each one with an example.
+
+**Input**
+
+| Flag | Meaning |
+| --- | --- |
+| `-config FILE` | Read settings from this YAML file; flags override it. |
+| `-input-format STRING` | Auto, jsonl, json, csv or txt (default auto). |
+| `-text-fields ORDER` | Order of the brackets in text input, e.g. status,title,tech. |
+| `-workers INT` | Parallel workers, 0 for one per CPU. |
+
+**Output**
+
+| Flag | Meaning |
+| --- | --- |
+| `-o DIRECTORY` | Write reports to this directory. |
+| `-name NAME` | Base name of the report files (default httpxray). |
+| `-format FORMATS` | Report formats for `-o`: json,jsonl,csv,txt (default all). |
+| `-stdout FORMAT` | Print one report format instead of the text summary. |
+| `-max-per-group INT` | Assets shown per group in text, 0 for all (default 10). |
+| `-max-groups INT` | Groups shown in text, 0 for all (default 200). |
+| `-show-secrets` | Do not mask secrets in reports. |
+| `-q` | Print nothing but errors and `-stdout` output. |
+| `-no-color` | Disable colours. |
+| `-fail-on SEVERITY` | Exit with code 3 when a finding has at least this severity. |
+
+**Scope: which records to analyse**
+
+| Flag | Meaning |
+| --- | --- |
+| `-domain DOMAINS` | Only analyse these domains and their subdomains, or host globs. |
+| `-exclude-domain DOMAINS` | Skip these domains. |
+| `-status CODES` | Only analyse these status codes, e.g. 200,300-399,4xx. |
+| `-exclude-status CODES` | Skip these status codes. |
+| `-class CLASSES` | Only analyse these response classes, e.g. live,auth. |
+| `-exclude-class CLASSES` | Skip these response classes. |
+
+**Filters: which findings to report**
+
+| Flag | Meaning |
+| --- | --- |
+| `-severity SEVERITIES` | Only report these severities. |
+| `-min-severity SEVERITY` | Lowest severity to report (default info). |
+| `-min-confidence STRING` | Tentative, firm or certain (default tentative). |
+| `-min-score SCORE` | Lowest asset score to report, 0-100. |
+| `-category CATEGORIES` | Only report these categories. |
+| `-exclude-category CATEGORIES` | Hide these categories. |
+| `-tag TAGS` | Only report findings with any of these tags. |
+| `-exclude-tag TAGS` | Hide findings with any of these tags. |
+| `-rule IDS` | Only report these rule IDs (globs allowed). |
+| `-exclude-rule IDS` | Hide these rule IDs (globs allowed). |
+
+**Fingerprinting**
+
+| Flag | Meaning |
+| --- | --- |
+| `-fingerprint` | Only fingerprint the files: print the technology report, or write it with `-o`. |
+| `-fingerprint-modules MODULES` | Fingerprint modules to run: tech,server,rules,network,wordpress,cpe (default all). |
+| `-fingerprint-files FILES` | Add technology catalogue files or directories. |
+| `-no-fingerprints` | With `-o`, do not write the technology inventory. |
+
+**Signatures and analysis**
+
+| Flag | Meaning |
+| --- | --- |
+| `-signatures FILES` | Add signature files or directories. |
+| `-no-builtin` | Do not load the built-in signatures. |
+| `-no-outliers` | Skip the outlier analysis. |
+| `-no-origins` | Skip the exposed-origin analysis. |
 ## Reading the results
 
 - **Severity** (info to critical) is how urgently to look. Nothing is verified
@@ -156,11 +254,15 @@ usage, 3 `-fail-on` matched.
 
 ## Documentation
 
-- [Usage and configuration](docs/usage.md)
-- [Writing signatures](docs/signatures.md)
-- [Report formats](docs/output.md)
-- [Architecture](docs/architecture.md)
-- [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
+- [Workflows](docs/workflows.md): recipes from first scan to pipelines
+- [Command line reference](docs/cli.md): every command and flag with an example
+- [Features](docs/features.md): what is detected and how it is ranked
+- [Fingerprinting](docs/fingerprinting.md): modules, technologies, ports, indicators
+- [Usage and configuration](docs/usage.md): input formats, filters, configuration file
+- [Report formats](docs/output.md): every output file
+- [Writing signatures](docs/signatures.md): your own rules and technologies
+- [Architecture](docs/architecture.md), [visual identity](docs/brand.md),
+  [contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Responsible use
 

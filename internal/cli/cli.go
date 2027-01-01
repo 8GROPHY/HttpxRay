@@ -40,22 +40,26 @@ It works on local files only and never sends a network request.
 
 Usage:
   httpxray [analyze] [flags] FILE...     analyse httpx output ("-" reads stdin)
+  httpxray -fingerprint [flags] FILE...  identify technologies, servers and ports only
   httpxray inspect FILE...               show format and field coverage
-  httpxray rules list [filters]          list rules
+  httpxray rules list [filters]          list detection rules
   httpxray rules show ID...              show rules in full
   httpxray rules validate PATH...        check signature files
-  httpxray fingerprints list             list modules and known technologies
+  httpxray fingerprints list             list fingerprint modules and technologies
   httpxray fingerprints validate PATH... check technology catalogue files
   httpxray config init [PATH]            write a commented configuration file
-  httpxray version
+  httpxray version                       show version and platform
+  httpxray help [COMMAND]                show this text, or help on one command
 
 Examples:
   httpxray scan.jsonl
   httpxray -o report scan.jsonl
+  httpxray -fingerprint scan.jsonl
   httpxray -min-severity medium -domain example.com scan.jsonl.gz
   httpxray -stdout jsonl -severity high,critical scan.jsonl | jq .url
 
-Run "httpxray analyze -h" for every flag.
+Run "httpxray help analyze" for every flag.
+Documentation: https://github.com/8GROPHY/HttpxRay/tree/main/docs
 `
 
 // Run executes the command line and returns the process exit code.
@@ -87,6 +91,9 @@ func (a *app) dispatch(args []string) (int, error) {
 	}
 	switch args[0] {
 	case "help", "-h", "-help", "--help":
+		if len(args) > 1 {
+			return a.help(args[1])
+		}
 		fmt.Fprint(a.out, usage)
 		return exitOK, nil
 	case "version", "-version", "--version":

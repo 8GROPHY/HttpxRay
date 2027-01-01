@@ -23,6 +23,10 @@ import (
 var exampleConfig []byte
 
 func (a *app) config(args []string) error {
+	if len(args) > 0 && (isHelp(args[0]) || len(args) > 1 && isHelp(args[1])) {
+		a.commandUsage("config", nil)
+		return nil
+	}
 	if len(args) == 0 || args[0] != "init" || len(args) > 2 {
 		return usagef("usage: httpxray config init [PATH]")
 	}
@@ -51,6 +55,7 @@ func (a *app) inspect(args []string) error {
 	fs.SetOutput(a.errOut)
 	fs.StringVar(&cfg.Input.Format, "input-format", cfg.Input.Format, "auto, jsonl, json, csv or txt")
 	fs.StringVar(&cfg.Input.TextFields, "text-fields", "", "`order` of the brackets in text input")
+	fs.Usage = func() { a.commandUsage("inspect", fs) }
 	files, err := parseMixed(fs, args)
 	if err != nil {
 		return err
@@ -93,11 +98,16 @@ func (a *app) rules(args []string) error {
 	if len(args) == 0 {
 		return usagef("usage: httpxray rules list|show|validate")
 	}
+	if isHelp(args[0]) {
+		a.commandUsage("rules", nil)
+		return nil
+	}
 	cfg := config.Default()
 	fs := flag.NewFlagSet("rules "+args[0], flag.ContinueOnError)
 	fs.SetOutput(a.errOut)
 	noBuiltin := fs.Bool("no-builtin", false, "do not load the built-in signatures")
 	fs.Var(&listFlag{to: &cfg.Signatures.Paths}, "signatures", "add signature `files` or directories")
+	fs.Usage = func() { a.commandUsage("rules", fs) }
 	var categories, tags []string
 	minSev := "info"
 	if args[0] == "list" {
@@ -195,6 +205,9 @@ func (a *app) rules(args []string) error {
 func (a *app) fingerprints(args []string) error {
 	cfg := config.Default()
 	switch {
+	case len(args) > 0 && isHelp(args[0]):
+		a.commandUsage("fingerprints", nil)
+		return nil
 	case len(args) == 1 && args[0] == "list":
 		c, err := loadCatalogue(cfg)
 		if err != nil {

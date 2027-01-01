@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="HTTPXRay">
+<title>HTTPXRay</title>
+<g transform="translate(0 0) scale(1)">
+<rect width="64" height="64" rx="14" fill="#101A2B"/>
+<clipPath id="t1"><rect width="64" height="32"/></clipPath><clipPath id="b1"><rect y="32" width="64" height="32"/></clipPath>
+<path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="#EAF0F4" clip-path="url(#t1)"/>
+<path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="none" stroke="#7F97AD" stroke-width="2" stroke-linejoin="round" clip-path="url(#b1)"/>
+<rect x="5" y="30.5" width="54" height="3" rx="1.5" fill="#FFB224"/>
+</g>
+</svg>

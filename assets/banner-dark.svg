@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="190" viewBox="0 0 840 190" role="img" aria-label="HTTPXRay: see through your httpx scans">
+<title>HTTPXRay: see through your httpx scans</title>
+<g transform="translate(24 23) scale(2.25)">
+<rect width="64" height="64" rx="14" fill="#101A2B"/>
+<clipPath id="t2"><rect width="64" height="32"/></clipPath><clipPath id="b2"><rect y="32" width="64" height="32"/></clipPath>
+<path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="#EAF0F4" clip-path="url(#t2)"/>
+<path d="M12 12 L23 12 L52 52 L41 52 Z M52 12 L41 12 L12 52 L23 52 Z" fill="none" stroke="#7F97AD" stroke-width="2" stroke-linejoin="round" clip-path="url(#b2)"/>
+<rect x="5" y="30.5" width="54" height="3" rx="1.5" fill="#FFB224"/>
+</g><g transform="translate(214 50) scale(1.7)" fill="none" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="2"><path transform="translate(0 0)" d="M0 0V40M26 0V40M0 20H26" stroke="#7F97AD" stroke-width="3.5"/><path transform="translate(38 0)" d="M0 0H26M13 0V40" stroke="#7F97AD" stroke-width="3.5"/><path transform="translate(76 0)" d="M0 0H26M13 0V40" stroke="#7F97AD" stroke-width="3.5"/><path transform="translate(114 0)" d="M0 40V0H15A11 11 0 0 1 15 22H0" stroke="#7F97AD" stroke-width="3.5"/><path transform="translate(156 0)" d="M0 0L26 40M26 0L0 40" stroke="#EAF0F4" stroke-width="7"/><path transform="translate(196 0)" d="M0 40V0H15A11 11 0 0 1 15 22H0M14 22L26 40" stroke="#EAF0F4" stroke-width="7"/><path transform="translate(236 0)" d="M0 40L13 0L26 40M5 27H21" stroke="#EAF0F4" stroke-width="7"/><path transform="translate(276 0)" d="M0 0L13 20L26 0M13 20V40" stroke="#EAF0F4" stroke-width="7"/></g><text x="212" y="158" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="23" fill="#EAF0F4" >See through your httpx scans, without touching a target.</text>
+</svg>
