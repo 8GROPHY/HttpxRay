@@ -1,0 +1,14 @@
+version: 1
+category: authentication
+description: Identity providers, login schemes and bot checks at login.
+names: [IBM WebSEAL|WebSEAL, PingAccess, Auth0, Auth0 Lock, Okta, OneLogin, Ping Identity, PingFederate, Keycloak, Microsoft Entra ID, Microsoft AD FS, SimpleSAMLphp, Shibboleth, CAS, ForgeRock, Duo, Basic|Basic Authentication, Digest, NTLM, SPNEGO, Kerberos, Negotiate, reCAPTCHA, hCaptcha, Cloudflare Turnstile, Google Sign-in, Apple Sign-in, Linkedin Sign-in, FingerprintJS, Onfido, Authentik, Authelia, Gluu, WSO2 Identity Server]
+technologies:
+  - {name: Keycloak, rules: [panel-keycloak, auth-keycloak-realm]}
+  - {name: Microsoft AD FS, rules: [auth-adfs]}
+  - {name: Okta, match: [{field: cname, suffix: [.okta.com, .oktapreview.com, .customdomains.okta.com]}, {field: location, regex: ['^https://[a-z0-9-]+\.okta(preview)?\.com/']}]}
+  - {name: Auth0, match: [{field: cname, suffix: [.auth0.com]}, {field: location, regex: ['^https://[a-z0-9.-]+\.auth0\.com/']}]}
+  - {name: OneLogin, match: [{field: location, regex: ['^https://[a-z0-9-]+\.onelogin\.com/']}]}
+  - {name: Microsoft Entra ID, match: [{field: location, regex: ['^https://login\.(microsoftonline|windows)\.(com|net|us)/']}]}
+  - {name: Google Sign-in, match: [{field: location, prefix: ['https://accounts.google.com/']}]}
+  - {name: Cloudflare Access, match: [{field: location, regex: ['^https://[a-z0-9-]+\.cloudflareaccess\.com/']}]}
+  - {name: NTLM, rules: [auth-ntlm]}

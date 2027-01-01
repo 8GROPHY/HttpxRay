@@ -1,0 +1,4 @@
+version: 1
+category: asset-delivery
+description: Public CDNs that serve shared scripts and fonts.
+names: [cdnjs, jQuery CDN, jsDelivr, Unpkg, BootstrapCDN, Google Hosted Libraries, Microsoft Ajax Content Delivery Network, RawGit, Typekit CDN, Imgix]

@@ -15,6 +15,7 @@ race:
 fuzz:
 	go test -run '^$$' -fuzz FuzzDecoders -fuzztime 60s ./internal/input
 	go test -run '^$$' -fuzz FuzzClean -fuzztime 30s ./internal/textutil
+	go test -run '^$$' -fuzz FuzzServerHeader -fuzztime 30s ./internal/fingerprint
 
 bench:
 	go test -run '^$$' -bench . ./internal/signature ./internal/input ./internal/analyze
@@ -23,6 +24,7 @@ lint:
 	test -z "$$(gofmt -l .)"
 	go vet ./...
 	go run ./cmd/httpxray rules validate signatures examples/signatures
+	go run ./cmd/httpxray fingerprints validate fingerprints examples/fingerprints
 
 dist:
 	VERSION=$(VERSION) sh scripts/build.sh

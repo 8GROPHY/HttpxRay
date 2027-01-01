@@ -1,0 +1,96 @@
+version: 1
+description: >
+  What a port is commonly used for. httpx only records ports that answered HTTP,
+  so the usual service is a hint about what sits there and not an identification.
+ports:
+  "80": {service: HTTP}
+  "443": {service: HTTPS}
+  "81": {service: Alternative HTTP, important: true, note: Often a proxy manager or device console}
+  "300": {service: Lotus Domino, important: true}
+  "591": {service: FileMaker, important: true}
+  "593": {service: RPC over HTTP, important: true}
+  "832": {service: NETCONF over HTTPS, important: true}
+  "981": {service: Check Point remote administration, important: true}
+  "1010": {service: TFTP web console, important: true}
+  "1311": {service: Dell OpenManage, important: true, note: Server management}
+  "1880": {service: Node-RED, important: true, note: Flow editor that can run code when open}
+  "2082": {service: cPanel, important: true}
+  "2083": {service: cPanel over TLS, important: true}
+  "2086": {service: WHM, important: true}
+  "2087": {service: WHM over TLS, important: true}
+  "2095": {service: cPanel webmail, important: true}
+  "2096": {service: cPanel webmail over TLS, important: true}
+  "2375": {service: Docker API, important: true, note: Full host control when it needs no login}
+  "2376": {service: Docker API over TLS, important: true}
+  "2379": {service: etcd, important: true, note: Holds cluster secrets}
+  "3000": {service: Grafana or a Node.js application, important: true}
+  "3001": {service: Development server or Uptime Kuma, important: true}
+  "3128": {service: Squid proxy, important: true, note: Check whether it is an open proxy}
+  "3333": {service: Development server, important: true}
+  "4040": {service: Spark UI or ngrok inspector, important: true}
+  "4200": {service: Angular development server, important: true}
+  "4243": {service: Docker API, important: true}
+  "4443": {service: Alternative HTTPS, important: true}
+  "4444": {service: Selenium Grid, important: true}
+  "4646": {service: HashiCorp Nomad, important: true}
+  "4848": {service: GlassFish administration, important: true}
+  "5000": {service: Flask or Docker registry, important: true}
+  "5001": {service: Docker registry or Synology DSM, important: true}
+  "5173": {service: Vite development server, important: true}
+  "5555": {service: Celery Flower, important: true}
+  "5601": {service: Kibana, important: true}
+  "5800": {service: VNC over HTTP, important: true}
+  "5984": {service: CouchDB, important: true}
+  "5985": {service: Windows Remote Management, important: true}
+  "5986": {service: Windows Remote Management over TLS, important: true}
+  "6443": {service: Kubernetes API, important: true}
+  "7000": {service: Alternative HTTP, important: true}
+  "7001": {service: Oracle WebLogic, important: true}
+  "7002": {service: Oracle WebLogic over TLS, important: true}
+  "7070": {service: Alternative HTTP, important: true}
+  "7474": {service: Neo4j, important: true}
+  "8000": {service: Development server or Splunk, important: true}
+  "8006": {service: Proxmox VE, important: true}
+  "8008": {service: Alternative HTTP, important: true}
+  "8009": {service: Tomcat AJP, important: true}
+  "8060": {service: Alternative HTTP, important: true}
+  "8069": {service: Odoo, important: true}
+  "8080": {service: 'Alternative HTTP, Tomcat or Jenkins', important: true}
+  "8081": {service: 'Alternative HTTP, Nexus or Artifactory', important: true}
+  "8083": {service: InfluxDB administration, important: true}
+  "8086": {service: InfluxDB API, important: true}
+  "8088": {service: Hadoop YARN or Superset, important: true}
+  "8089": {service: Splunk management, important: true}
+  "8090": {service: Confluence, important: true}
+  "8111": {service: TeamCity, important: true}
+  "8161": {service: ActiveMQ console, important: true}
+  "8200": {service: HashiCorp Vault, important: true}
+  "8443": {service: 'Alternative HTTPS, Tomcat or Plesk', important: true}
+  "8500": {service: HashiCorp Consul or ColdFusion, important: true}
+  "8834": {service: Nessus, important: true}
+  "8880": {service: Plesk, important: true}
+  "8888": {service: Jupyter or a proxy, important: true}
+  "8983": {service: Apache Solr, important: true}
+  "9000": {service: 'SonarQube, Portainer or MinIO', important: true}
+  "9001": {service: MinIO console or Supervisor, important: true}
+  "9042": {service: Cassandra, important: true}
+  "9043": {service: WebSphere administration over TLS, important: true}
+  "9060": {service: WebSphere administration, important: true}
+  "9080": {service: WebSphere, important: true}
+  "9090": {service: Prometheus or Cockpit, important: true}
+  "9091": {service: Prometheus Pushgateway or Transmission, important: true}
+  "9093": {service: Alertmanager, important: true}
+  "9100": {service: Prometheus node exporter, important: true}
+  "9200": {service: Elasticsearch, important: true, note: Data is readable when it needs no login}
+  "9443": {service: Alternative HTTPS or Portainer, important: true}
+  "9990": {service: WildFly management, important: true}
+  "10000": {service: Webmin, important: true}
+  "10250": {service: Kubernetes kubelet, important: true, note: Can run commands in containers when open}
+  "10255": {service: Kubernetes kubelet read-only, important: true}
+  "15672": {service: RabbitMQ management, important: true}
+  "16010": {service: HBase, important: true}
+  "27017": {service: MongoDB, important: true}
+  "28017": {service: MongoDB web status, important: true}
+  "50000": {service: Jenkins agents or SAP, important: true}
+  "50070": {service: Hadoop NameNode, important: true}
+  "61616": {service: ActiveMQ, important: true}

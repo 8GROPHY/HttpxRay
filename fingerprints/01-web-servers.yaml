@@ -1,0 +1,36 @@
+version: 1
+category: web-servers
+description: Programs that answer HTTP requests.
+names:
+  - Apache HTTP Server|Apache|httpd|apache2
+  - Nginx|nginx open source|nginx-plus
+  - IIS|Microsoft-IIS|Internet Information Services
+  - Microsoft HTTPAPI|Microsoft-HTTPAPI
+  - LiteSpeed|OpenLiteSpeed
+  - Lighttpd
+  - OpenResty
+  - Tengine
+  - freenginx
+  - Caddy
+  - Cherokee
+  - GoAhead|GoAhead-Webs|GoAhead-http
+  - thttpd
+  - mini_httpd
+  - Boa
+  - Monkey
+  - Hiawatha
+  - H2O
+  - Oracle HTTP Server|Oracle-HTTP-Server|Oracle-HTTP-Server-11g|Oracle-Application-Server
+  - IBM HTTP Server|IBM_HTTP_Server
+  - Zeus|Zeus Web Server
+  - RomPager
+  - uhttpd
+  - micro_httpd
+  - Mongoose
+  - Windows Media Services|Cougar
+  - HCL Domino|Lotus-Domino|IBM Domino
+  - SimpleHTTP|SimpleHTTP Server
+  - Splunkd
+  - JBoss Web
+  - Zope
+  - Oracle iPlanet Web Server|Oracle-iPlanet-Web-Server|Sun-Java-System-Web-Server|Sun-ONE-Web-Server

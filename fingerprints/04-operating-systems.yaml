@@ -1,0 +1,26 @@
+version: 1
+category: operating-systems
+description: Operating systems, mostly named in the comment of a server header.
+names:
+  - Ubuntu
+  - Debian
+  - Red Hat|Red Hat Enterprise Linux|RHEL
+  - CentOS|CentOS Stream
+  - Fedora
+  - Rocky Linux|Rocky
+  - AlmaLinux
+  - Amazon Linux
+  - Oracle Linux
+  - SUSE|openSUSE|SLES|Linux/SUSE|SUSE Linux
+  - Gentoo
+  - Arch Linux
+  - FreeBSD
+  - OpenBSD
+  - NetBSD
+  - Windows Server|Win32|Win64|Windows|windows_server_2003
+  - Windows CE
+  - UNIX
+  - Linux
+  - Darwin|macOS|Mac OS X
+  - Raspbian
+  - OpenWrt

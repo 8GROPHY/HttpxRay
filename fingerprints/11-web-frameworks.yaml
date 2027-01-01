@@ -1,0 +1,14 @@
+version: 1
+category: web-frameworks
+description: Server-side application frameworks.
+names: [Microsoft ASP.NET|ASP.NET, Microsoft ASP.NET MVC, Blazor, MudBlazor, Ruby on Rails|Rails, Django, Flask, FastAPI, Express, NestJS, Koa, AdonisJS, Sails.js, Meteor, Laravel, Livewire, Symfony, CodeIgniter, CakePHP, Yii, Zend, Nette Framework, Fat-Free Framework, Slim, Phalcon, FuelPHP, Spring, Spring Boot, Apache Struts|Struts, Apache Wicket, Grails, Play, Ktor, Phoenix|Phoenix Framework, Inertia.js, SignalR, Java Server Faces, Vaadin, OutSystems, ApexPages, Oracle Application Express|APEX, NextAuth.js, RackCache, Model Context Protocol]
+technologies:
+  - {name: Microsoft ASP.NET, version: 'x-aspnet-version: ([\d.]+)', match: [{field: header, regex: ['^x-aspnet-version:', '^x-powered-by: asp\.net', '^set-cookie: asp\.net_sessionid=']}]}
+  - {name: Microsoft ASP.NET MVC, version: 'x-aspnetmvc-version: ([\d.]+)', match: [{field: header, prefix: ['x-aspnetmvc-version:']}]}
+  - {name: Laravel, match: [{field: header, regex: ['^set-cookie: laravel_session=']}]}
+  - {name: Django, match: [{field: header, regex: ['^set-cookie: (csrftoken|django_language)=']}]}
+  - {name: Express, match: [{field: header, regex: ['^x-powered-by: express', '^set-cookie: connect\.sid=']}]}
+  - {name: Symfony, match: [{field: header, prefix: ['x-debug-token:', 'x-debug-token-link:']}]}
+  - {name: CodeIgniter, match: [{field: header, regex: ['^set-cookie: ci_session=']}]}
+  - {name: CakePHP, match: [{field: header, regex: ['^set-cookie: cakephp=']}]}
+  - {name: Spring Boot, rules: [exp-spring-actuator, exp-whitelabel]}

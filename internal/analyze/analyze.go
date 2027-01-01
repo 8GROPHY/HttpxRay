@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/8GROPHY/httpxray/internal/fingerprint"
 	"github.com/8GROPHY/httpxray/internal/input"
 	"github.com/8GROPHY/httpxray/internal/model"
 	"github.com/8GROPHY/httpxray/internal/signature"
@@ -31,6 +32,7 @@ var coverageFields = []string{"title", "tech", "webserver", "content_type", "loc
 // item is a record reduced to what the aggregator needs.
 type item struct {
 	asset    *model.Asset
+	inv      *invItem
 	urlHash  uint64
 	hostHash uint64
 	coverage uint16
@@ -52,6 +54,7 @@ type entry struct {
 	fp     uint64
 	host   uint64
 	asset  int32 // index in assets, or -1
+	inv    int32 // index in the inventory
 	root   int32
 	tech   int32
 	status int16
@@ -70,6 +73,15 @@ func Run(ctx context.Context, opt Options, sources []Source) (*Result, error) {
 	}
 	if opt.MassClusterAssets <= 0 {
 		opt.MassClusterAssets = 50
+	}
+	detectors := make([]*fingerprint.Detector, opt.Workers)
+	if opt.Catalogue != nil {
+		for i := range detectors {
+			var err error
+			if detectors[i], err = opt.Catalogue.NewDetector(opt.Modules); err != nil {
+				return nil, err
+			}
+		}
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -120,11 +132,11 @@ func Run(ctx context.Context, opt Options, sources []Source) (*Result, error) {
 	}()
 
 	var wg sync.WaitGroup
-	for i := 0; i < opt.Workers; i++ {
+	for i := range detectors {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			w := worker{opt: &opt, seed: seed, scratch: opt.Engine.NewScratch()}
+			w := worker{opt: &opt, seed: seed, scratch: opt.Engine.NewScratch(), detector: detectors[i]}
 			for b := range batches {
 				done <- w.process(b)
 			}
@@ -172,6 +184,7 @@ type worker struct {
 	seed     maphash.Seed
 	scratch  *signature.Scratch
 	findings []model.Finding
+	detector *fingerprint.Detector
 }
 
 func (w *worker) process(b *input.Batch) processed {
@@ -207,10 +220,21 @@ func (w *worker) reduce(r *model.Record) item {
 		WebServer: textutil.Clean(r.WebServer), Tech: r.Tech, CNAME: r.CNAME, Location: r.Location,
 		CDNName: r.CDNName, CDNType: r.CDNType, ContentType: r.ContentType, Class: r.Class,
 		StatusCode: r.StatusCode, ContentLength: r.ContentLength, Words: r.Words,
-		Fingerprint: fingerprint(r),
+		Fingerprint: answerHash(r),
 	}
 	if a.IP == "" && len(r.A) > 0 {
 		a.IP = r.A[0]
+	}
+	for i := range w.findings {
+		// Kept apart from the findings, so that a filter that hides the finding
+		// does not reveal the secret elsewhere.
+		if v, secret := signature.SplitEvidence(w.findings[i].Evidence); secret {
+			a.Secrets = append(a.Secrets, v)
+		}
+	}
+	var inv *invItem
+	if w.detector != nil {
+		inv = w.inventory(r, a)
 	}
 	kept := 0
 	for i := range w.findings {
@@ -222,7 +246,7 @@ func (w *worker) reduce(r *model.Record) item {
 	if kept > 0 {
 		a.Findings = append(make([]model.Finding, 0, kept), w.findings[:kept]...)
 	}
-	it := item{asset: a, urlHash: maphash.String(w.seed, r.URL), hostHash: maphash.String(w.seed, r.Host), quality: r.Quality}
+	it := item{asset: a, inv: inv, urlHash: maphash.String(w.seed, r.URL), hostHash: maphash.String(w.seed, r.Host), quality: r.Quality}
 	if r.Failed && r.StatusCode == 0 {
 		it.quality = 1
 	}
@@ -251,10 +275,10 @@ func normTitle(title, host string) string {
 	return textutil.Truncate(t, 120)
 }
 
-// fingerprint identifies "the same answer on the same domain". Body length is
+// answerHash identifies "the same answer on the same domain". Body length is
 // left out because many error pages echo the hostname; the word count is not
 // affected by that.
-func fingerprint(r *model.Record) uint64 {
+func answerHash(r *model.Record) uint64 {
 	h := fnv.New64a()
 	server, _, _ := strings.Cut(strings.ToLower(r.WebServer), "/")
 	for _, s := range []string{r.Root, strconv.Itoa(r.StatusCode), normTitle(r.Title, r.Host), server, strconv.Itoa(r.Words)} {
@@ -281,6 +305,8 @@ type aggregator struct {
 	classes  *table
 	techSets *table
 	strs     map[string]string
+	inv      []*invItem
+	techs    map[techKey]*fingerprint.Tech
 }
 
 // table numbers strings.
@@ -305,7 +331,7 @@ func (t *table) id(s string) int32 {
 func newAggregator(opt *Options) *aggregator {
 	return &aggregator{opt: opt, seen: map[uint64]entry{}, better: map[uint64]struct{}{},
 		clusters: map[uint64]*clusterInfo{}, roots: newTable(), classes: newTable(), techSets: newTable(),
-		strs: map[string]string{}}
+		strs: map[string]string{}, techs: map[techKey]*fingerprint.Tech{}}
 }
 
 func (g *aggregator) intern(s string) string {
@@ -356,12 +382,14 @@ func (g *aggregator) add(p processed) {
 		}
 		e := entry{fp: a.Fingerprint, host: it.hostHash, asset: -1, root: g.roots.id(a.Root), tech: g.techSets.id(sb.String()),
 			status: int16(a.StatusCode), class: uint8(min(g.classes.id(a.Class), 255)), cover: it.coverage, qual: it.quality}
+		e.inv = -1
 		if dup {
-			e.asset = old.asset
+			e.asset, e.inv = old.asset, old.inv
 		}
 		// Live pages are kept even without findings: the outlier and origin
 		// analyses need them.
-		if len(a.Findings) > 0 || (a.Class == model.ClassLive && a.Title != "") {
+		keep := len(a.Findings) > 0 || (a.Class == model.ClassLive && a.Title != "")
+		if keep {
 			a.Root = g.roots.names[e.root]
 			a.Class = g.classes.names[e.class]
 			a.Title, a.WebServer = g.intern(a.Title), g.intern(a.WebServer)
@@ -373,6 +401,11 @@ func (g *aggregator) add(p processed) {
 			for j := range a.Findings {
 				a.Findings[j].Evidence = g.intern(a.Findings[j].Evidence)
 			}
+		}
+		if it.inv != nil {
+			e.inv = g.keep(it.inv, e.inv)
+		}
+		if keep {
 			if e.asset >= 0 {
 				g.assets[e.asset] = a
 			} else {
@@ -382,6 +415,12 @@ func (g *aggregator) add(p processed) {
 		} else if e.asset >= 0 {
 			g.assets[e.asset] = nil
 			e.asset = -1
+		}
+		if !keep { // only the inventory holds it, which has its own list
+			a.Tech, a.CNAME, a.Location = nil, nil, ""
+			a.Root, a.Class = g.roots.names[e.root], g.classes.names[e.class]
+			a.Title, a.WebServer, a.CDNName, a.CDNType = g.intern(a.Title), g.intern(a.WebServer), g.intern(a.CDNName), g.intern(a.CDNType)
+			a.IP, a.ContentType = g.intern(a.IP), g.intern(a.ContentType)
 		}
 		g.seen[it.urlHash] = e
 		if it.quality == 1 { // no response to compare
@@ -453,6 +492,10 @@ func (g *aggregator) finish() *Result {
 	s.TopDomains, s.TopTech = top(rootCount, 25), top(techCount, 25)
 	s.Hints = hints(s.FieldCoverage, responses, g.opt.Engine.Needs())
 
+	var inventory *Inventory
+	if g.opt.Catalogue != nil {
+		inventory = g.inventory()
+	}
 	assets := g.assets[:0]
 	for _, a := range g.assets {
 		if a != nil {
@@ -473,7 +516,7 @@ func (g *aggregator) finish() *Result {
 		}
 		a.Score = score(a, mass >= g.opt.MassClusterAssets)
 	}
-	return (&Result{Summary: *s}).build(assets, g)
+	return (&Result{Summary: *s, Inventory: inventory}).build(assets, g)
 }
 
 func (r *Result) build(assets []*model.Asset, g *aggregator) *Result {

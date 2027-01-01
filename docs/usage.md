@@ -67,6 +67,14 @@ Files are replaced atomically.
 
 `-max-per-group` and `-max-groups` shorten the text report only.
 
+`-o` also writes a technology inventory to `DIR/fingerprints`. `-no-fingerprints`
+skips it, `-fingerprint-modules tech,server` runs only some of the modules, and
+`-fingerprint-files` adds your own catalogue. A new run deletes the files the last
+one listed in `fingerprints.json` and leaves any others in place.
+
+Scope flags apply to the inventory. Finding filters do not, except in its lists of
+indicators.
+
 Secrets, and the query strings of URLs that hold them, are masked unless
 `-show-secrets` is given.
 
@@ -95,3 +103,7 @@ suppress:
 Files are streamed, never loaded whole. Memory grows with the number of unique
 URLs (a few dozen bytes each) and with the assets that have findings. Use
 `-workers` to limit CPU use.
+
+The technology inventory keeps every asset in memory, about 2 KB each at the peak,
+and writes one file per technology, which takes most of the extra time. Use
+`-no-fingerprints` when you only need the findings.

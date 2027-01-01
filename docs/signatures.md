@@ -130,3 +130,24 @@ rule needs and finds all of it in one pass, then runs only the rules whose text
 occurs. Rules made only of `status`, `class`, `exists`, numbers, or expressions
 without a fixed part of at least two characters run on every record, so give a
 rule some literal text when you can.
+
+## Technology catalogue
+
+The technology inventory has its own files in [fingerprints](../fingerprints), one per
+category. Add yours with `-fingerprint-files` or `fingerprint.paths` in the
+configuration; they win over the built-in ones. See
+[the example](../examples/fingerprints/custom.yaml), and check a file with
+`httpxray fingerprints validate PATH`.
+
+| Key | Meaning |
+| --- | --- |
+| `version` | `1` |
+| `category`, `description` | The directory for its technologies, in lower-case-words |
+| `names` | Known names, as `Name\|alias\|alias`. This is all a technology needs if httpx or a server header already names it. |
+| `patterns` | Regular expressions that put other names into this category |
+| `unless` | Matchers that suppress every technology matched in the file |
+| `technologies` | Entries with `name`, `aliases`, `confidence`, `version`, and either `match` (with `condition`, `when` and `unless`, as in rules) or `rules`, a list of signature IDs that identify it |
+| `ports` | Port to `service`, `note` and `important` |
+
+`version` is a regular expression with one group. It is tried on the server header,
+generator, title and headers.

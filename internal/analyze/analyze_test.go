@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/8GROPHY/httpxray/fingerprints"
+	"github.com/8GROPHY/httpxray/internal/fingerprint"
 	"github.com/8GROPHY/httpxray/internal/model"
 	"github.com/8GROPHY/httpxray/internal/signature"
 	"github.com/8GROPHY/httpxray/signatures"
@@ -287,5 +289,57 @@ func BenchmarkRun(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		run(b, o, Source{Name: "bench", Open: bytes.NewReader(buf.Bytes())})
+	}
+}
+
+func TestInventory(t *testing.T) {
+	plain := options(t)
+	o := plain
+	var s signature.Set
+	if err := s.LoadFS(signatures.FS); err != nil {
+		t.Fatal(err)
+	}
+	var err error
+	if o.Catalogue, err = fingerprint.Load(fingerprints.FS, nil, &s); err != nil {
+		t.Fatal(err)
+	}
+	dump := func(r *Result) string {
+		var b strings.Builder
+		for _, a := range r.Inventory.Assets {
+			fmt.Fprintf(&b, "%s %s %s", a.URL, a.Port, a.Class)
+			for _, d := range a.Tech {
+				fmt.Fprintf(&b, " %s/%s:%s", d.Tech.Category, d.Tech.Name, d.Version)
+			}
+			b.WriteByte('\n')
+		}
+		for _, u := range r.Inventory.Techs {
+			fmt.Fprintln(&b, u.Tech.Name, u.Confirmed, u.Unconfirmed, u.Hosts, u.Domains, u.Versions)
+		}
+		return b.String()
+	}
+	src := []Source{file("sample.txt"), file("urls.txt"), file("sample.jsonl")}
+	o.Workers = 1
+	one := run(t, o, src...)
+	o.Workers = 8
+	if many := run(t, o, src...); dump(one) != dump(many) {
+		t.Error("the inventory depends on the number of workers")
+	}
+	if len(one.Inventory.Assets) != one.Summary.Assets {
+		t.Errorf("%d assets in the inventory, %d in the summary", len(one.Inventory.Assets), one.Summary.Assets)
+	}
+	// Fingerprinting must not change the findings.
+	without := run(t, plain, src...)
+	if without.Inventory != nil {
+		t.Error("inventory without a catalogue")
+	}
+	if !reflect.DeepEqual(without.Summary, one.Summary) || len(without.Groups) != len(one.Groups) {
+		t.Errorf("findings differ:\n%+v\n%+v", without.Summary, one.Summary)
+	}
+	// Signatures that identify a product feed the inventory.
+	got := dump(run(t, o, file("sample.jsonl")))
+	for _, want := range []string{"remote-access/Palo Alto GlobalProtect", "devops-monitoring/Jenkins:2.440.1", "application-servers/Jetty:10.0.18", "9090/graph 9090 live"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("the inventory lacks %q", want)
+		}
 	}
 }

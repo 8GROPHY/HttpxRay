@@ -1,0 +1,4 @@
+version: 1
+category: ui-frameworks
+description: CSS and component libraries.
+names: [Bootstrap, Bootstrap Table, Tailwind CSS, Material Design Lite, Materialize CSS, Ant Design, Semantic UI, UIKit, ZURB Foundation|Foundation, Pure CSS, Flat UI, USWDS, IBM Carbon Design System, Kendo UI, Syncfusion, Font Awesome, Glyphicons, Ionicons, Animate.css, Less, Sass, Bulma, MUI, Chakra UI, GOV.UK Frontend, Formalize CSS, AOS, WOW, styled-components]

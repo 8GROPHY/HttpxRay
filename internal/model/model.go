@@ -202,4 +202,5 @@ type Asset struct {
 	Score                int
 	Findings             []Finding
 	Fingerprint          uint64
+	Secrets              []string // sensitive text found on it, for masking
 }

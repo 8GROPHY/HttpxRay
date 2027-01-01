@@ -1,0 +1,43 @@
+version: 1
+category: application-servers
+description: Runtimes that host the application behind or instead of a web server.
+names:
+  - Apache Tomcat|Tomcat|Apache-Coyote
+  - Jetty|Eclipse Jetty
+  - JBoss Application Server|JBoss|JBoss-EAP|JBossAS
+  - WildFly
+  - Undertow
+  - Oracle WebLogic Server|WebLogic|WebLogic Server|weblogic_server
+  - IBM WebSphere|WebSphere Application Server|IBM WebSphere Application Server|websphere_application_server
+  - GlassFish|GlassFish Server Open Source Edition
+  - Payara|Payara Server
+  - Resin
+  - Apache TomEE|TomEE
+  - Kestrel
+  - gunicorn
+  - Uvicorn
+  - Hypercorn
+  - Daphne
+  - Waitress
+  - uWSGI
+  - Werkzeug
+  - CherryPy
+  - TornadoServer|Tornado
+  - TwistedWeb|Twisted Web
+  - aiohttp
+  - WSGIServer
+  - Phusion Passenger|mod_passenger
+  - Puma
+  - Unicorn
+  - Thin
+  - WEBrick
+  - Mongrel
+  - Cowboy
+  - Netty
+  - akka-http
+  - Warp
+  - Adobe ColdFusion|ColdFusion|ColdFusion8|JRun
+  - Lucee
+  - Blue Iris
+  - Oracle Dynamic Monitoring Service
+  - Application Request Routing

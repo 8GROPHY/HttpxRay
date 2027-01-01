@@ -109,23 +109,18 @@ func maskText(s string, a *model.Asset, opt Options) string {
 	if opt.ShowSecrets {
 		return s
 	}
-	for i := range a.Findings {
-		if v, secret := signature.SplitEvidence(a.Findings[i].Evidence); secret && len(v) >= 6 {
+	for _, v := range a.Secrets {
+		if len(v) >= 6 {
 			s = strings.ReplaceAll(s, v, textutil.Redact(v))
 		}
 	}
 	return s
 }
 
-// hasSecret reports whether any of the asset's findings is sensitive, in which
+// hasSecret reports whether anything on the asset is sensitive, in which
 // case the query strings of its URLs are masked as well.
 func hasSecret(a *model.Asset) bool {
-	for i := range a.Findings {
-		if _, s := signature.SplitEvidence(a.Findings[i].Evidence); s {
-			return true
-		}
-	}
-	return false
+	return len(a.Secrets) > 0
 }
 
 func maskedLink(link string, a *model.Asset, opt Options) string {

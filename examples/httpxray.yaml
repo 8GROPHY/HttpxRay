@@ -51,6 +51,12 @@ analysis:
   origins: true           # the same page with and without a CDN or WAF
   mass_cluster: 50        # this many identical answers lower the score
 
+# The technology inventory, written to <dir>/fingerprints with the reports.
+fingerprint:
+  enabled: true
+  modules: []             # tech, server, rules, network, wordpress, cpe; empty for all
+  paths: []               # your own catalogue files, relative to this file
+
 output:
   dir: ""                 # write reports here; empty prints a summary only
   name: httpxray

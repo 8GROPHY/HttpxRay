@@ -1,0 +1,24 @@
+version: 1
+category: databases-data
+description: Databases, caches, search engines, queues and data tools.
+names: [PostgREST|postgrest, MicroStrategy, Posit Connect, MySQL, MariaDB, PostgreSQL, MongoDB, Redis, Memcached, Elasticsearch, OpenSearch, Solr|Apache Solr, CouchDB, InfluxDB, Cassandra, ClickHouse, Neo4j, Oracle Database, Microsoft SQL Server, SQLite, Tableau, Microsoft Power BI|Power BI, Metabase, Apache Superset, Redash, phpMyAdmin, pgAdmin, Adminer, RabbitMQ, Apache Kafka, Apache Druid, Qlik Sense|qlik_sense, Jupyter|Jupyter Notebook, RStudio Server]
+unless:
+  - class: [third-party-tenant, waf-challenge, placeholder, parked]
+technologies:
+  - {name: Elasticsearch, match: [{field: header, prefix: ['x-elastic-product:']}]}
+  - {name: CouchDB, version: 'couchdb/([\d.]+)', match: [{field: webserver, prefix: [couchdb]}]}
+  - {name: InfluxDB, version: 'x-influxdb-version: v?([\d.]+)', match: [{field: header, prefix: ['x-influxdb-version:']}]}
+  - {name: Solr, rules: [panel-solr]}
+  - {name: phpMyAdmin, rules: [panel-phpmyadmin]}
+  - {name: pgAdmin, rules: [panel-pgadmin]}
+  - {name: Adminer, rules: [panel-adminer]}
+  - {name: mongo-express, rules: [panel-mongo-express]}
+  - {name: RabbitMQ, rules: [panel-rabbitmq]}
+  - {name: Kafka UI, rules: [panel-kafka-ui]}
+  - {name: Apache Hadoop, rules: [panel-hadoop]}
+  - {name: Metabase, rules: [panel-metabase]}
+  - {name: Apache Superset, rules: [panel-superset]}
+  - {name: Redash, rules: [panel-redash]}
+  - {name: Jupyter, rules: [panel-jupyter]}
+  - {name: RStudio Server, rules: [panel-rstudio]}
+  - {name: Tableau, match: [{field: webserver, prefix: [tableau]}]}

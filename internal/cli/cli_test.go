@@ -145,3 +145,32 @@ func TestMixedFlags(t *testing.T) {
 		t.Errorf("%d %s %s", code, out, errOut)
 	}
 }
+
+func TestFingerprintOptions(t *testing.T) {
+	in := filepath.Join(data, "sample.jsonl")
+	dir := t.TempDir()
+	if code, _, e := exec(t, "", in, "-o", dir, "-q"); code != 0 {
+		t.Fatal(e)
+	}
+	for _, f := range []string{"report.txt", "fingerprints.json", "assets.csv", "technologies/web-servers/nginx.txt", "indicators/vulnerabilities.csv", "indicators/data-exposure.csv"} {
+		if st, err := os.Stat(filepath.Join(dir, "fingerprints", f)); err != nil || st.Size() == 0 {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	dir = t.TempDir()
+	if code, _, e := exec(t, "", in, "-o", dir, "-q", "-no-fingerprints"); code != 0 {
+		t.Fatal(e)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "fingerprints")); err == nil {
+		t.Error("-no-fingerprints still wrote the inventory")
+	}
+	if code, _, e := exec(t, "", in, "-o", dir, "-q", "-fingerprint-modules", "nope"); code != 2 || !strings.Contains(e, "nope") {
+		t.Errorf("unknown module: code %d, %s", code, e)
+	}
+	if code, out, _ := exec(t, "", "fingerprints", "list"); code != 0 || !strings.Contains(out, "Jenkins") || !strings.Contains(out, "server") {
+		t.Errorf("list: code %d", code)
+	}
+	if code, out, e := exec(t, "", "fingerprints", "validate", filepath.Join("..", "..", "fingerprints"), filepath.Join("..", "..", "examples", "fingerprints")); code != 0 || !strings.Contains(out, "OK:") {
+		t.Errorf("validate: code %d %s", code, e)
+	}
+}

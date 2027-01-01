@@ -1,0 +1,24 @@
+version: 1
+category: saas-services
+description: Hosted third-party services, often reached through a CNAME.
+names: [Microsoft 365|office365, Atlassian Statuspage|AtlassianEdge|Statuspage, Atlassian Jira, Atlassian Confluence, Zendesk, Zendesk Widget, Intercom, Freshdesk, Salesforce|sfdcedge, Salesforce Service Cloud, ServiceNow|snow_adc, Personio, BambooHR, Workday, Greenhouse, weclapp, Swoogo, TableCheck, Algolia, Coveo, Google Maps, YouTube, Vimeo, Wistia, JW Player, Gravatar, Typekit, Adobe Fonts, Google Font API, Adobe Dynamic Media Classic, ReadMe, GitBook, Discourse, Calendly, Jotform, Typeform, Tally, Canny, Status.io, Instatus, Weglot, Zoom, Twitter, Pinterest, Amap, Mapbox, Absorb, LearnUpon, Crisp Live Chat, JivoChat, Ada, Qualified, Podium, Notion, Airtable, SmugMug, Bugcrowd, HackerOne, Looker, Google Looker Studio, gtranslate, urllo, Juicer, Tableau Cloud, Zoho, Meltwater, Whova, InEvent, UserWay, Accessible360, TrustedSite, Flipsnack]
+patterns: [' chat$', ' live chat$']
+technologies:
+  - {name: Atlassian Statuspage, match: [{field: cname, suffix: [.stspg-customer.com, .statuspage.io]}]}
+  - {name: Zendesk, match: [{field: cname, suffix: [.zendesk.com]}]}
+  - {name: Freshdesk, match: [{field: cname, suffix: [.freshdesk.com]}]}
+  - {name: Intercom, match: [{field: cname, suffix: [.intercom.help, .custom-intercom.help]}]}
+  - {name: Salesforce, match: [{field: cname, suffix: [.force.com, .salesforce.com, .siteforce.com]}]}
+  - {name: ServiceNow, match: [{field: cname, suffix: [.service-now.com]}], rules: [tech-servicenow]}
+  - {name: HubSpot, match: [{field: cname, suffix: [.hubspot.net, .hs-sites.com]}]}
+  - {name: Shopify, match: [{field: cname, suffix: [shops.myshopify.com]}]}
+  - {name: SendGrid, match: [{field: cname, suffix: [sendgrid.net]}]}
+  - {name: Mailgun, match: [{field: cname, suffix: [mailgun.org]}]}
+  - {name: ReadMe, match: [{field: cname, suffix: [.readme.io, .readmessl.com]}]}
+  - {name: GitBook, match: [{field: cname, suffix: [.gitbook.io, .gitbook.com]}]}
+  - {name: Unbounce, match: [{field: cname, suffix: [unbouncepages.com]}]}
+  - {name: Webflow, match: [{field: cname, suffix: [proxy.webflow.com, proxy-ssl.webflow.com]}]}
+  - {name: Marketo, match: [{field: cname, suffix: [.mktoweb.com, .mktossl.com]}]}
+  - {name: Pardot, match: [{field: cname, suffix: [.pardot.com]}]}
+  - {name: Bitly, match: [{field: cname, suffix: [cname.bitly.com]}]}
+  - {name: Microsoft 365, match: [{field: cname, suffix: [.outlook.com, .office.com, .lync.com, .office365.com]}]}

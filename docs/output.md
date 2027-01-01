@@ -44,3 +44,42 @@ scanned site.
 A summary, the 25 assets to look at first (at most three per domain), findings
 grouped by rule and domain, the largest clusters, and hints for the next scan.
 Control characters and terminal escape sequences from scanned pages are removed.
+
+## Technology inventory
+
+Written to `fingerprints` below the output directory. It covers every asset in scope,
+with or without findings.
+
+| File | Content |
+| --- | --- |
+| `report.txt` | Statistics, ports, web and application servers with versions, operating systems, CDNs and WAFs, applications, rare technologies, and both kinds of indicators with examples |
+| `fingerprints.json` | All counts, versions, categories, ports and indicators, and the list of files |
+| `assets.csv` | One row per asset: address, port, status, server header, recognised web servers, CDN and technologies. `Name:1.2` carries a version and `Name?` is unconfirmed. |
+| `technologies/<category>/<name>.txt` | Assets that run one technology |
+| `technologies/unconfirmed/<name>.txt` | Assets where only httpx's CPE guess names it. Many of these are wrong. |
+| `ports/<port>-<scheme>.txt` | Assets that answered on a port |
+| `indicators/vulnerabilities.csv` | Findings that hint at a known weakness |
+| `indicators/data-exposure.csv` | Findings that hint at leaked data |
+
+Lists look like httpx's own text output, `URL [status] [version] [title]`, without
+the parts that are unknown. To get only the URLs:
+
+```sh
+cut -d' ' -f1 report/fingerprints/technologies/web-servers/nginx.txt
+```
+
+**Modules.** `tech` reads httpx's technology list, `server` takes the server header
+apart, `rules` applies the catalogue's matchers and the product signatures, `network`
+names the CDN or cloud, `wordpress` lists plugins and themes, and `cpe` reads CPEs.
+They agree on one entry per technology, preferring higher confidence and then a
+version.
+
+**Ports.** httpx only records ports that answered HTTP. The usual service of a port is
+a hint, not an identification. `important` marks ports that often carry admin
+consoles, databases or development servers.
+
+**Indicators.** Vulnerability indicators are findings in the categories
+`vulnerable-software`, `outdated-software`, `takeover` and `origin`, and open
+installers. Data exposure indicators are `secrets`, `exposure`,
+`information-disclosure`, `cloud-storage` and `internal-naming`. A rule of your own
+joins a list with the tag `vulnerability` or `data-exposure`.

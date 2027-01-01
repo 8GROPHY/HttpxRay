@@ -13,6 +13,7 @@ import (
 
 	"github.com/8GROPHY/httpxray/internal/analyze"
 	"github.com/8GROPHY/httpxray/internal/config"
+	"github.com/8GROPHY/httpxray/internal/fingerprint"
 	"github.com/8GROPHY/httpxray/internal/model"
 	"github.com/8GROPHY/httpxray/internal/report"
 	"github.com/8GROPHY/httpxray/internal/signature"
@@ -189,4 +190,38 @@ func (a *app) rules(args []string) error {
 	}
 	fmt.Fprintf(a.errOut, "%d rules\n", n)
 	return nil
+}
+
+func (a *app) fingerprints(args []string) error {
+	cfg := config.Default()
+	switch {
+	case len(args) == 1 && args[0] == "list":
+		c, err := loadCatalogue(cfg)
+		if err != nil {
+			return err
+		}
+		tw := tabwriter.NewWriter(a.out, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(tw, "MODULE\tFINDS")
+		for _, m := range fingerprint.Modules() {
+			fmt.Fprintf(tw, "%s\t%s\n", m.Name, m.Description)
+		}
+		fmt.Fprintln(tw, "\nCATEGORY\tTECHNOLOGY")
+		for _, t := range c.Techs() {
+			fmt.Fprintf(tw, "%s\t%s\n", t.Category, t.Name)
+		}
+		return tw.Flush()
+	case len(args) > 1 && args[0] == "validate":
+		set, err := loadSignatures(cfg)
+		if err != nil {
+			return err
+		}
+		c, err := fingerprint.Load(nil, args[1:], set)
+		if err != nil {
+			return err
+		}
+		t, r, p := c.Counts()
+		fmt.Fprintf(a.out, "OK: %d technologies, %d matchers and %d ports\n", t, r, p)
+		return nil
+	}
+	return usagef("usage: httpxray fingerprints list | validate PATH...")
 }

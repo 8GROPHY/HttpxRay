@@ -64,6 +64,12 @@ type Config struct {
 		MassCluster      int  `yaml:"mass_cluster"`
 	} `yaml:"analysis"`
 
+	Fingerprint struct {
+		Enabled bool     `yaml:"enabled"`
+		Modules []string `yaml:"modules"`
+		Paths   []string `yaml:"paths"`
+	} `yaml:"fingerprint"`
+
 	Output struct {
 		Dir         string   `yaml:"dir"`
 		Name        string   `yaml:"name"`
@@ -85,6 +91,7 @@ func Default() *Config {
 	c.Analysis.OutlierMinAssets = 20
 	c.Analysis.Origins = true
 	c.Analysis.MassCluster = 50
+	c.Fingerprint.Enabled = true
 	c.Output.Name = "httpxray"
 	c.Output.Formats = []string{"json", "jsonl", "csv", "txt"}
 	c.Output.MaxPerGroup = 10
@@ -92,7 +99,7 @@ func Default() *Config {
 	return c
 }
 
-// Load reads a file on top of the defaults. Signature paths in it are relative
+// Load reads a file on top of the defaults. Paths of signatures and fingerprints are relative
 // to the file itself.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
@@ -103,9 +110,11 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	for i, p := range c.Signatures.Paths {
-		if !filepath.IsAbs(p) {
-			c.Signatures.Paths[i] = filepath.Join(filepath.Dir(path), p)
+	for _, list := range [][]string{c.Signatures.Paths, c.Fingerprint.Paths} {
+		for i, p := range list {
+			if !filepath.IsAbs(p) {
+				list[i] = filepath.Join(filepath.Dir(path), p)
+			}
 		}
 	}
 	return c, nil

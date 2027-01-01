@@ -1,0 +1,46 @@
+version: 1
+category: cdn-waf
+description: Content delivery networks, firewalls and bot managers in front of the application.
+names:
+  - Cloudflare
+  - Cloudflare Bot Management
+  - Amazon CloudFront|CloudFront
+  - Akamai|AkamaiGHost|AkamaiNetStorage|akamai/nginx|Akamai Technologies
+  - Akamai Bot Manager
+  - Fastly
+  - Varnish
+  - Imperva|Incapsula
+  - Sucuri|Sucuri/Cloudproxy
+  - Azure Front Door
+  - Azure Edge Network|Azure CDN
+  - Google Cloud CDN
+  - DataDome
+  - PerimeterX
+  - Kasada
+  - Arkose Labs
+  - AWS WAF|AWS WAF Captcha|Amazon WAF
+  - F5 Distributed Cloud Services|volt-adc|Volterra|volt-cdn
+  - Azion|azion webserver
+  - EdgeOne|TencentEdgeOne|Tencent EdgeOne
+  - Bunny|BunnyCDN
+  - Gcore
+  - CDN77
+  - KeyCDN
+  - StackPath
+  - Edgio|ECAcc|ECS|ECD|Edgecast|Limelight
+  - Alibaba Cloud CDN
+  - Volcengine CDN|volc-dcdn
+  - Apache Traffic Server|ATS
+  - DDoS-Guard
+  - Wordfence
+  - ModSecurity
+  - Barracuda WAF|BarracudaHTTP
+  - FortiWeb
+  - Queue-it
+  - GeeTest
+  - Leaseweb
+  - Qrator
+  - ArvanCloud
+  - Section.io
+  - ChinaCache
+  - Wangsu|ChinaNetCenter

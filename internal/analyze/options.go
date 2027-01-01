@@ -6,6 +6,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/8GROPHY/httpxray/internal/fingerprint"
 	"github.com/8GROPHY/httpxray/internal/input"
 	"github.com/8GROPHY/httpxray/internal/model"
 	"github.com/8GROPHY/httpxray/internal/signature"
@@ -48,7 +49,9 @@ type Options struct {
 	Outliers          bool
 	OutlierMinAssets  int
 	Origins           bool
-	MassClusterAssets int // clusters at least this big lower the score of their members
+	MassClusterAssets int                    // clusters at least this big lower the score of their members
+	Catalogue         *fingerprint.Catalogue // nil skips the technology inventory
+	Modules           []string               // fingerprint modules to run, empty for all
 	Progress          func(records int)
 }
 

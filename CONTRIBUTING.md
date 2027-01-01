@@ -7,6 +7,7 @@ gofmt -l .        # prints nothing
 go vet ./...
 go test ./...
 go run ./cmd/httpxray rules validate signatures examples/signatures
+go run ./cmd/httpxray fingerprints validate fingerprints examples/fingerprints
 ```
 
 ## Ground rules

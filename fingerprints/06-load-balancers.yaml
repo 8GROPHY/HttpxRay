@@ -1,0 +1,39 @@
+version: 1
+category: load-balancers
+description: Load balancers, reverse proxies, API gateways and service meshes.
+names:
+  - Amazon ELB|awselb|Elastic Load Balancing
+  - Amazon ALB|Application Load Balancer
+  - Envoy|istio-envoy|Istio
+  - F5 BigIP|BigIP|BIG-IP|big-ip_access_policy_manager
+  - Citrix NetScaler|NetScaler|Citrix ADC|NetScaler Gateway
+  - HAProxy
+  - Traefik
+  - Kong|Kong Gateway
+  - Azure Application Gateway|Microsoft-Azure-Application-Gateway|Microsoft-Azure-Application-LB/AGC|Microsoft-Azure-Application-LB
+  - Google Cloud Load Balancing|Google Frontend|gws|ESF
+  - Apigee
+  - Tyk
+  - WSO2|WSO2 API Manager
+  - IBM DataPower|DataPower
+  - Squid
+  - Kemp LoadMaster|Kemp
+  - A10 Thunder
+  - Radware|Radware AppDirector
+  - AWS API Gateway|Amazon API Gateway
+  - Azure API Management
+  - Gravitee
+  - Skipper
+  - MuleSoft Anypoint|Anypoint Flex Gateway
+  - TIBCO Mashery|Mashery Proxy
+  - Broadcom Layer7|Layer7-API-Gateway
+  - Oracle Traffic Director|Oracle-Traffic-Director
+  - Pingora
+technologies:
+  - {name: AWS API Gateway, match: [{field: cname, regex: ['\.execute-api\.[a-z0-9-]+\.amazonaws\.com$']}, {field: header, prefix: ['x-amz-apigw-id:']}]}
+  - {name: Azure API Management, match: [{field: cname, suffix: [.azure-api.net]}]}
+  - {name: Amazon ELB, match: [{field: cname, suffix: [.elb.amazonaws.com, .elb.amazonaws.com.cn]}]}
+  - {name: Kong, version: 'kong/([\d.]+)', match: [{field: header, prefix: ['via: kong/', 'x-kong-']}, {field: webserver, prefix: [kong/]}]}
+  - {name: Traefik, rules: [panel-traefik]}
+  - {name: F5 BigIP, rules: [vpn-f5-apm], match: [{field: header, regex: ['^set-cookie: (bigipserver|f5_cspm|mrhsession)']}]}
+  - {name: Citrix NetScaler, match: [{field: header, regex: ['^set-cookie: (nsc_|citrix_ns_id)', '^via: ns-cache']}]}

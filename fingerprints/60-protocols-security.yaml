@@ -1,0 +1,10 @@
+version: 1
+category: protocols-security
+description: Protocol features and security headers that httpx reports as technologies.
+names: [HSTS, HTTP/3, HTTP/2, AMP, X-Clacks-Overhead, Content-Security-Policy, WebDAV, gRPC]
+technologies:
+  - {name: HSTS, match: [{field: header, prefix: ['strict-transport-security:']}]}
+  - {name: HTTP/3, match: [{field: header, regex: ['^alt-svc: .*h3']}]}
+  - {name: gRPC, rules: [api-grpc]}
+  - {name: GraphQL, rules: [api-graphql]}
+  - {name: SOAP, rules: [api-soap]}

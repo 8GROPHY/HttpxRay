@@ -1,0 +1,11 @@
+version: 1
+category: cms
+description: Content management, site builders and blogs.
+names: [WordPress, Drupal, Drupal Multisite, Joomla|Joomla!, TYPO3 CMS|TYPO3, Adobe Experience Manager|AEM, Sitecore, Sitefinity, Umbraco, Kentico CMS|Kentico, Craft CMS, Concrete CMS, Contentful, Contentstack, Storyblok, Sanity|Sanity.io, Strapi, Directus, DatoCMS, Ghost, Webflow, Wix|Pepyaka, Squarespace, Weebly, HubSpot CMS Hub, DNN|DotNetNuke, Liferay, Plone, Ektron CMS, Squiz Matrix, ExpressionEngine, Percussion, CivicPlus, Showit, Framer Sites|Framer, Leadpages, GoDaddy Website Builder, Instapage, Unbounce, Blogger, Tumblr, Substack, MediaWiki, DokuWiki, Odoo, Microsoft SharePoint|SharePoint, CloudCannon, Prismic, Silverstripe, October CMS, Textpattern, MODX, Magnolia, Bloomreach, Optimizely CMS, WordPress Block Editor, WordPress Site Editor, DreamWeaver, Adobe RoboHelp, Kajabi, Ckan, ArcGIS Hub]
+technologies:
+  - {name: WordPress, version: '(?:generator: )?wordpress ([\d.]+)', match: [{field: generator, prefix: [wordpress]}, {field: header, regex: ['^link: .*rel="https://api\.w\.org/"']}]}
+  - {name: Drupal, version: 'drupal (\d+)', match: [{field: generator, prefix: [drupal]}, {field: header, prefix: ['x-drupal-', 'x-generator: drupal']}]}
+  - {name: Joomla, match: [{field: generator, prefix: [joomla]}]}
+  - {name: TYPO3 CMS, match: [{field: generator, prefix: [typo3]}]}
+  - {name: Adobe Experience Manager, rules: [panel-aem]}
+  - {name: Microsoft SharePoint, version: 'microsoftsharepointteamservices: ([\d.]+)', match: [{field: header, prefix: ['microsoftsharepointteamservices:', 'sprequestguid:']}], rules: [tech-sharepoint]}

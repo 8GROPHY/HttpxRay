@@ -1,0 +1,13 @@
+version: 1
+category: server-modules
+description: Web server modules and the libraries a server header names.
+names:
+  - OpenSSL
+  - LibreSSL
+  - mod_ssl
+  - PHP-FPM
+  - PerimeterX Enforcer
+  - Google PageSpeed|mod_pagespeed
+  - SVN|Subversion
+  - DAV
+patterns: ['^mod_[a-z0-9_]+$']

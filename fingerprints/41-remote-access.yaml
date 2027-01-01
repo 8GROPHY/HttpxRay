@@ -1,0 +1,16 @@
+version: 1
+category: remote-access
+description: VPNs, remote desktops, mail gateways and network appliances.
+names: [OpenVPN Access Server|OpenVPN-AS, RealVNC, Zscaler, Kerio Connect, IceWarp, DrayTek|DrayWebServer, Avaya IP Office|IPOffice, Kamailio, Websockify|WebSockify, Pulse Secure, Ivanti Connect Secure, Fortinet FortiGate|FortiGate, Citrix Gateway, Palo Alto GlobalProtect, Cisco Secure Firewall, Omnissa Horizon, Pexip Infinity, SonicWall, Check Point, Sophos, Zimbra, Roundcube, Guacamole|Apache Guacamole]
+technologies:
+  - {name: Citrix Gateway, rules: [vpn-citrix-gateway]}
+  - {name: Cisco Secure Firewall, rules: [vpn-cisco]}
+  - {name: Fortinet FortiGate, rules: [vpn-fortinet]}
+  - {name: Palo Alto GlobalProtect, rules: [vpn-globalprotect]}
+  - {name: Ivanti Connect Secure, rules: [vpn-ivanti]}
+  - {name: Omnissa Horizon, rules: [remote-horizon]}
+  - {name: Microsoft RD Web Access, rules: [remote-rdweb]}
+  - {name: Microsoft Exchange, version: 'x-owa-version: ([\d.]+)', rules: [auth-exchange], match: [{field: header, prefix: ['x-owa-version:']}]}
+  - {name: ConnectWise ScreenConnect, match: [{field: title, contains: [screenconnect]}, {field: webserver, prefix: [screenconnect/]}], version: 'screenconnect/([\d.]+)'}
+  - {name: Roundcube, match: [{field: title, prefix: [roundcube webmail]}, {field: header, regex: ['^set-cookie: roundcube_sessid=']}]}
+  - {name: Zimbra, match: [{field: title, prefix: [zimbra]}]}

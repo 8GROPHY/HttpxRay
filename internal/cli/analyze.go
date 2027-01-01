@@ -11,8 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/8GROPHY/httpxray/fingerprints"
 	"github.com/8GROPHY/httpxray/internal/analyze"
 	"github.com/8GROPHY/httpxray/internal/config"
+	"github.com/8GROPHY/httpxray/internal/fingerprint"
 	"github.com/8GROPHY/httpxray/internal/input"
 	"github.com/8GROPHY/httpxray/internal/model"
 	"github.com/8GROPHY/httpxray/internal/report"
@@ -61,7 +63,7 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.SetOutput(a.errOut)
 	var (
 		severities, noOutliers, noOrigins = []string(nil), false, false
-		noBuiltin, quiet, noColor         bool
+		noBuiltin, quiet, noColor, noFP   bool
 		stdout, failOn                    string
 	)
 	list := func(to *[]string, name, help string) { fs.Var(&listFlag{to: to}, name, help) }
@@ -104,6 +106,9 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.BoolVar(&noBuiltin, "no-builtin", !cfg.Signatures.Builtin, "do not load the built-in signatures")
 	fs.BoolVar(&noOutliers, "no-outliers", !cfg.Analysis.Outliers, "skip the outlier analysis")
 	fs.BoolVar(&noOrigins, "no-origins", !cfg.Analysis.Origins, "skip the exposed-origin analysis")
+	fs.BoolVar(&noFP, "no-fingerprints", !cfg.Fingerprint.Enabled, "with -o, do not write the technology inventory")
+	list(&cfg.Fingerprint.Modules, "fingerprint-modules", "fingerprint `modules` to run: tech,server,rules,network,wordpress,cpe (default all)")
+	list(&cfg.Fingerprint.Paths, "fingerprint-files", "add technology catalogue `files` or directories")
 	fs.Usage = func() {
 		fmt.Fprintln(a.errOut, "Usage: httpxray analyze [flags] FILE...\n\nLists may be comma-separated or repeated.")
 		fs.PrintDefaults()
@@ -122,6 +127,15 @@ func (a *app) analyze(args []string) (int, error) {
 	opt, err := buildOptions(cfg)
 	if err != nil {
 		return 0, err
+	}
+	if cfg.Output.Dir != "" && !noFP {
+		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
+			return 0, err
+		}
+		if _, err := opt.Catalogue.NewDetector(cfg.Fingerprint.Modules); err != nil {
+			return 0, usageError{err}
+		}
+		opt.Modules = cfg.Fingerprint.Modules
 	}
 	only := map[model.Severity]bool{}
 	for _, s := range severities {
@@ -189,6 +203,14 @@ func (a *app) analyze(args []string) (int, error) {
 		if err := errors.Join(errs...); err != nil {
 			return 0, err
 		}
+		if res.Inventory != nil {
+			dir := filepath.Join(cfg.Output.Dir, "fingerprints")
+			n, err := report.WriteFingerprints(dir, res, ropt)
+			if err != nil {
+				return 0, err
+			}
+			written = append(written, fmt.Sprintf("%s (%s files, start with report.txt)", dir, report.Number(n)))
+		}
 	}
 	switch {
 	case stdout != "":
@@ -239,7 +261,7 @@ func (a *app) sources(files []string) []analyze.Source {
 	return out
 }
 
-func loadEngine(cfg *config.Config) (*signature.Engine, error) {
+func loadSignatures(cfg *config.Config) (*signature.Set, error) {
 	var set signature.Set
 	if cfg.Signatures.Builtin {
 		if err := set.LoadFS(signatures.FS); err != nil {
@@ -254,12 +276,28 @@ func loadEngine(cfg *config.Config) (*signature.Engine, error) {
 	if len(set.Rules) == 0 {
 		return nil, usagef("no signatures loaded")
 	}
+	return &set, nil
+}
+
+func loadCatalogue(cfg *config.Config) (*fingerprint.Catalogue, error) {
+	set, err := loadSignatures(cfg)
+	if err != nil {
+		return nil, err
+	}
+	return fingerprint.Load(fingerprints.FS, cfg.Fingerprint.Paths, set)
+}
+
+func loadEngine(cfg *config.Config) (*signature.Engine, error) {
+	set, err := loadSignatures(cfg)
+	if err != nil {
+		return nil, err
+	}
 	for g, s := range cfg.Signatures.Severity {
 		if _, err := model.ParseSeverity(s); err != nil {
 			return nil, usagef("severity override for %q: %v", g, err)
 		}
 	}
-	return signature.Compile(&set, signature.Overrides{Disable: cfg.Signatures.Disable, Severity: cfg.Signatures.Severity})
+	return signature.Compile(set, signature.Overrides{Disable: cfg.Signatures.Disable, Severity: cfg.Signatures.Severity})
 }
 
 func lower(l []string) []string {

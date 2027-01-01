@@ -1,0 +1,8 @@
+version: 1
+category: languages
+description: Programming languages and runtimes.
+names: [PHP, Python, Java, Ruby, Node.js|nodejs, Perl, Scala, Kotlin, Lua, Erlang, Go, Rust, Swift, TypeScript, bun, Deno, JavaServer Pages|JSP, Java Servlet|Servlet, CFML, PL/SQL]
+technologies:
+  - {name: PHP, version: 'php/([\d.]+)', match: [{field: header, regex: ['^x-powered-by: php', '^set-cookie: phpsessid=']}]}
+  - {name: Java, match: [{field: header, regex: ['^set-cookie: jsessionid=']}]}
+  - {name: Java Servlet, version: 'servlet/([\d.]+)', match: [{field: header, regex: ['^x-powered-by: servlet']}]}

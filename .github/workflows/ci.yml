@@ -24,4 +24,5 @@ jobs:
           test -z "$(gofmt -l .)"
           go test -race ./...
           go run ./cmd/httpxray rules validate signatures examples/signatures
+          go run ./cmd/httpxray fingerprints validate fingerprints examples/fingerprints
           VERSION=ci sh scripts/build.sh

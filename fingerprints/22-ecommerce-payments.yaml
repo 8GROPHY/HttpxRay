@@ -1,0 +1,4 @@
+version: 1
+category: ecommerce-payments
+description: Shops, carts and payment providers.
+names: [Shopify, WooCommerce, WooCommerce PayPal Checkout Payment Gateway, WooCommerce PayPal Payments, Magento|Adobe Commerce, BigCommerce, PrestaShop, OpenCart, Shopware, Salesforce Commerce Cloud, Squarespace Commerce, SAP Commerce Cloud|SAP Hybris, PayPal, Stripe, Braintree, Adyen, Klarna Checkout, Afterpay, Plaid, Recurly, Moneris, authorize.net, Google Pay, Apple Pay, Bold Commerce, Commerce7, PCI Proxy, Signifyd, Ordergroove, Hyva Themes, ElasticSuite, Gumroad, Square, Checkout.com, Chargebee, PriceSpider, Rokt, Apache OFBiz|ofbiz]

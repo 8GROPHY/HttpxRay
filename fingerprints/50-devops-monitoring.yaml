@@ -1,0 +1,36 @@
+version: 1
+category: devops-monitoring
+description: Build, deployment, source control and monitoring tools.
+names: [Sonatype Nexus|Nexus, Octopus Deploy, Nessus|NessusWWW, Cockpit, Cloudsmith, Jenkins, GitLab, SonarQube|SonarQubes, Grafana, Kibana, Prometheus, Sentry, Datadog, New Relic, Dynatrace, Dynatrace RUM, AppDynamics, Instana, Splunk, Zabbix, Pingdom RUM, Pingdom Uptime Monitoring, SpeedCurve, BugSnag, Blue Triangle, TrackJs, Swagger UI, Glance, Mantis, Bugzilla, Redmine, Phabricator, Rollbar, Statuscake, n8n]
+unless:
+  - class: [third-party-tenant, waf-challenge, placeholder, parked]
+technologies:
+  - {name: Jenkins, version: 'x-jenkins: ([\d.]+)', rules: [panel-jenkins], match: [{field: header, prefix: ['x-jenkins:']}]}
+  - {name: GitLab, rules: [panel-gitlab]}
+  - {name: Gitea, rules: [panel-gitea]}
+  - {name: Bitbucket Server, rules: [panel-bitbucket]}
+  - {name: Grafana, rules: [panel-grafana]}
+  - {name: Kibana, version: 'kbn-version: ([\d.]+)', rules: [panel-kibana], match: [{field: header, prefix: ['kbn-name:', 'kbn-version:']}]}
+  - {name: Prometheus, rules: [panel-prometheus]}
+  - {name: SonarQube, rules: [panel-sonarqube]}
+  - {name: JFrog Artifactory, version: 'artifactory/([\d.]+)', rules: [panel-artifactory], match: [{field: header, prefix: ['x-artifactory-id:', 'x-jfrog-version:']}]}
+  - {name: Sonatype Nexus, version: 'nexus/([\d.]+)', rules: [panel-nexus], match: [{field: webserver, prefix: [nexus/]}]}
+  - {name: Argo CD, rules: [panel-argocd]}
+  - {name: Argo Workflows, rules: [panel-argo-workflows]}
+  - {name: TeamCity, rules: [panel-teamcity]}
+  - {name: Harbor, rules: [panel-harbor]}
+  - {name: Rundeck, rules: [panel-rundeck]}
+  - {name: Atlantis, rules: [panel-atlantis]}
+  - {name: Ansible Automation Platform, rules: [panel-ansible]}
+  - {name: Apache Airflow, rules: [panel-airflow]}
+  - {name: Celery Flower, rules: [panel-flower]}
+  - {name: Graylog, rules: [panel-graylog]}
+  - {name: Splunk, rules: [panel-splunk]}
+  - {name: Netdata, rules: [panel-netdata]}
+  - {name: Zabbix, rules: [panel-zabbix]}
+  - {name: Nagios, rules: [panel-nagios]}
+  - {name: Sentry, rules: [panel-sentry]}
+  - {name: Swagger UI, match: [{field: title, equals: [swagger ui]}]}
+  - {name: n8n, match: [{field: title, equals: [n8n.io - workflow automation, n8n - workflow automation]}]}
+  - {name: code-server, rules: [panel-vscode-server]}
+  - {name: AppDynamics, rules: [panel-appdynamics]}

@@ -15,11 +15,13 @@ files ─> input.Reader ─> batches ─> workers ──────────
 | `internal/input` | Format detection, streaming, decoding, URL normalisation |
 | `internal/signature` | Signature format, compiler, matching engine |
 | `internal/analyze` | Pipeline, deduplication, outlier and origin analysis, scoring |
-| `internal/report` | Output formats |
+| `internal/fingerprint` | Technology catalogue and detection modules |
+| `internal/report` | Output formats, technology inventory files |
 | `internal/model` | Shared types |
 | `internal/textutil` | Cleaning and masking untrusted text |
 | `internal/publicsuffix` | Go's public suffix list without its `net/http` import |
 | `signatures` | Built-in packs, embedded in the binary |
+| `fingerprints` | Built-in technology catalogue, embedded in the binary |
 
 ## Decisions
 
@@ -55,6 +57,16 @@ hostname vary in length but not in word count.
 **Scanned text is hostile.** Titles and headers are chosen by the remote site.
 They are stripped of control characters for the terminal and escaped for
 spreadsheets, and regular expressions run in linear time (RE2).
+
+**Fingerprinting is a second engine, not a second matcher.** Catalogue entries are
+compiled into rules for the same signature engine, so they share its matchers and
+prefilter. The inventory never changes findings or scores (`TestInventory`). It does
+keep every asset in memory, so it only runs when its files are written.
+
+**Scans cannot choose file names freely.** Technology names can come from scanned
+servers. They are reduced to letters, digits and dashes, and names outside the
+catalogue get at most 1,000 files. Cleaning up an earlier run only touches files its
+manifest lists, and never leaves the directory.
 
 ## Scoring
 

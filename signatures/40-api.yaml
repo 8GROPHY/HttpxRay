@@ -18,5 +18,5 @@ rules:
   - {id: api-grpc, name: gRPC endpoint, severity: medium, tags: [grpc], match: [{field: content_type, prefix: [application/grpc]}]}
   - {id: api-websocket, name: WebSocket or event stream, severity: low, tags: [websocket], match: [{field: content_type, equals: [text/event-stream]}, {status: ['426']}]}
   - {id: api-gateway, name: API gateway, severity: info, tags: [gateway], match: [{field: webserver, prefix: [kong, apisix, tyk, watson-gateway, krakend]}, {field: tech, prefix: [kong, apache apisix, ibm datapower, amazon api gateway, apigee, mulesoft]}, {field: title, regex: ['^api connect', 'api gateway$']}]}
-  - {id: api-method-not-allowed, name: Endpoint refuses GET, severity: low, tags: [endpoint], description: 'A handler exists, it expects another method.', match: [{status: ['405']}]}
+  - {id: api-method-not-allowed, name: Endpoint refuses GET, severity: low, tags: [endpoint], description: 'A handler exists but expects another method.', match: [{status: ['405']}]}
   - {id: api-validation-error, name: Endpoint reports missing input, severity: low, tags: [endpoint], description: The service parsed the request and rejected its parameters., match: [{status: ['422']}, {field: content_type, equals: [application/problem+json, application/vnd.goa.error]}]}

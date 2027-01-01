@@ -1,0 +1,90 @@
+version: 1
+category: cloud-hosting
+description: Cloud platforms, object storage and managed hosting.
+names:
+  - Amazon Web Services|AWS|Amazon
+  - Amazon S3|AmazonS3
+  - Amazon EC2
+  - AWS Amplify
+  - Google Cloud|Google|GCP
+  - Google Cloud Storage|UploadServer
+  - Google App Engine
+  - Google Cloud Trace
+  - Google Hosted Sites|ghs
+  - Firebase|Firebase Hosting
+  - Azure|Microsoft Azure
+  - Azure App Service|Windows-Azure-Web
+  - Azure Monitor
+  - Azure Blob Storage|Windows-Azure-Blob
+  - Azure Static Web Apps
+  - Oracle Cloud|Oracle
+  - IBM Cloud
+  - Alibaba Cloud|Aliyun
+  - Alibaba Cloud Object Storage Service|AliyunOSS
+  - Tencent Cloud
+  - DigitalOcean
+  - DigitalOcean Spaces
+  - Linode
+  - Vultr
+  - Hetzner
+  - OVHcloud|OVH
+  - Scaleway
+  - Heroku
+  - Vercel
+  - Netlify
+  - Render
+  - Railway
+  - Fly.io
+  - Platform.sh
+  - Pantheon
+  - Acquia Cloud Platform
+  - Acquia Cloud Site Factory
+  - WP Engine
+  - Kinsta
+  - Flywheel
+  - WordPress VIP
+  - WordPress.com
+  - Pagely
+  - SiteGround
+  - Bluehost
+  - Hostinger
+  - Cloudways
+  - GoDaddy
+  - wp.cloud
+  - GitHub Pages|GitHub.com
+  - GitLab Pages
+  - Cloudflare Pages
+  - Cloudflare Workers
+  - Cloudinary
+  - Backblaze B2
+  - Wasabi
+  - Endurance Page Cache
+  - Vertex
+technologies:
+  - {name: Amazon S3, match: [{field: cname, regex: ['\.s3[.-][a-z0-9.-]*amazonaws\.com$', '\.s3\.amazonaws\.com$']}, {field: header, prefix: ['x-amz-bucket-region:']}]}
+  - {name: Amazon EC2, match: [{field: cname, regex: ['^ec2-[\d-]+\..*amazonaws\.com$']}]}
+  - {name: AWS Elastic Beanstalk, match: [{field: cname, suffix: [.elasticbeanstalk.com]}]}
+  - {name: AWS Amplify, match: [{field: cname, suffix: [.amplifyapp.com]}]}
+  - {name: AWS Lambda, match: [{field: cname, regex: ['\.lambda-url\.[a-z0-9-]+\.on\.aws$']}]}
+  - {name: Azure App Service, match: [{field: cname, suffix: [.azurewebsites.net, .azurewebsites.us]}]}
+  - {name: Azure Blob Storage, match: [{field: cname, suffix: [.blob.core.windows.net, .web.core.windows.net]}]}
+  - {name: Azure Static Web Apps, match: [{field: cname, suffix: [.azurestaticapps.net]}]}
+  - {name: Azure Traffic Manager, match: [{field: cname, suffix: [.trafficmanager.net]}]}
+  - {name: Azure Virtual Machine, match: [{field: cname, suffix: [.cloudapp.net, .cloudapp.azure.com]}]}
+  - {name: Google Cloud Storage, match: [{field: cname, equals: [c.storage.googleapis.com]}]}
+  - {name: Google Cloud Run, match: [{field: cname, suffix: [.run.app]}]}
+  - {name: Google App Engine, match: [{field: cname, suffix: [.appspot.com]}]}
+  - {name: Google Hosted Sites, match: [{field: cname, suffix: [ghs.googlehosted.com, ghs.google.com]}]}
+  - {name: Firebase, match: [{field: cname, suffix: [.firebaseapp.com, .web.app]}]}
+  - {name: Heroku, match: [{field: cname, suffix: [.herokuapp.com, .herokudns.com, .herokussl.com]}]}
+  - {name: Netlify, match: [{field: cname, suffix: [.netlify.app, .netlify.com, .netlifyglobalcdn.com]}]}
+  - {name: Vercel, match: [{field: cname, suffix: [.vercel-dns.com, .vercel.app, .now.sh]}]}
+  - {name: Render, match: [{field: cname, suffix: [.onrender.com]}]}
+  - {name: Fly.io, match: [{field: cname, suffix: [.fly.dev]}]}
+  - {name: Pantheon, match: [{field: cname, suffix: [.pantheonsite.io]}]}
+  - {name: GitHub Pages, match: [{field: cname, suffix: [.github.io]}]}
+  - {name: GitLab Pages, match: [{field: cname, suffix: [.gitlab.io]}]}
+  - {name: Cloudflare Pages, match: [{field: cname, suffix: [.pages.dev]}]}
+  - {name: WP Engine, match: [{field: cname, suffix: [.wpengine.com, .wpeproxy.com, .wpenginepowered.com]}]}
+  - {name: DigitalOcean Spaces, match: [{field: cname, suffix: [.digitaloceanspaces.com]}]}
+  - {name: DigitalOcean App Platform, match: [{field: cname, suffix: [.ondigitalocean.app]}]}

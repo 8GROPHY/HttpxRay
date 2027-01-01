@@ -1,0 +1,4 @@
+version: 1
+category: javascript-frameworks
+description: Frameworks that render the page or build the site.
+names: [React, React Redux, Redux, Vue.js|Vue, AngularJS, Angular, Next.js|next.js, Nuxt.js|Nuxt, Svelte, SvelteKit, Gatsby, Astro, Remix, Ember.js, Backbone.js, Alpine.js, Preact, Solid, Stimulus, Htmx, Polymer, Mithril.js|Mithril, Dojo, YUI, Prototype, script.aculo.us, MooTools, Ext JS, UmiJs, Onsen UI, Hydrogen, Vue Storefront, Webpack, Vite, Hugo, Jekyll, Hexo, Docusaurus, Starlight, Zensical, MkDocs, Sphinx, Quarto, Doxygen, core-js, RequireJS, Zepto, Riot, Knockout.js, Aurelia, Marko]

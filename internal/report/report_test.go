@@ -21,7 +21,7 @@ func result() *analyze.Result {
 	a := &model.Asset{URL: "https://a.example.com/", Host: "a.example.com", Root: "example.com", Title: "=cmd|' /C calc'!A0", StatusCode: 200, Class: "live", Score: 60,
 		Tech: []string{"Nginx"}, Findings: []model.Finding{{Rule: rule, Field: "title", Evidence: "\x1b[31mx<y>"}}}
 	b := &model.Asset{URL: "https://b.example.com/?access_token=SUPERSECRETVALUE", Host: "b.example.com", Root: "example.com", StatusCode: 302, Class: "redirect", Score: 50,
-		Location: "https://c.example.com/#SUPERSECRETVALUE", Findings: []model.Finding{{Rule: sec, Field: "path", Evidence: "\x00SUPERSECRETVALUE"}}}
+		Location: "https://c.example.com/#SUPERSECRETVALUE", Secrets: []string{"SUPERSECRETVALUE"}, Findings: []model.Finding{{Rule: sec, Field: "path", Evidence: "\x00SUPERSECRETVALUE"}}}
 	return &analyze.Result{
 		Summary: analyze.Summary{Records: 2, Assets: 2, Findings: 2, FlaggedAssets: 2, Groups: 2, BySeverity: map[string]int{"high": 1, "critical": 1}},
 		Assets:  []*model.Asset{a, b},
@@ -153,7 +153,7 @@ func TestFirstLook(t *testing.T) {
 func TestOtherEvidenceDoesNotLeakSecrets(t *testing.T) {
 	const key = "SUPERSECRETVALUE"
 	other := &model.RuleMeta{ID: "other", Name: "Other"}
-	a := &model.Asset{URL: "https://a.example.com/", Title: "page " + key, Findings: []model.Finding{
+	a := &model.Asset{URL: "https://a.example.com/", Title: "page " + key, Secrets: []string{key}, Findings: []model.Finding{
 		{Rule: &model.RuleMeta{ID: "sec"}, Field: "location", Evidence: "\x00" + key},
 		{Rule: other, Field: "location", Evidence: "/?apiKey=" + key + "&mode=login"},
 		{Rule: other, Field: "location", Evidence: "login?key=SUPERSECR"},

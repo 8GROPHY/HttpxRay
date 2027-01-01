@@ -12,6 +12,9 @@ type Result struct {
 	Groups   []Group
 	Assets   []*model.Asset // with findings, best score first
 	Clusters []Cluster      // biggest first
+	// Inventory is nil unless fingerprinting was asked for. Finding filters do
+	// not apply to it.
+	Inventory *Inventory
 }
 
 // Summary counts what went in and what came out.

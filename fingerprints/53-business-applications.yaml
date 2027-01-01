@@ -1,0 +1,15 @@
+version: 1
+category: business-applications
+description: Self-hosted enterprise, learning and collaboration software.
+names: [Appian|Appian Webapp HTTP, Micro Focus Filr|Filr, Oracle Taleo|Taleo Web Server, Wowza Streaming Engine|WowzaStreamingEngine, Oracle E-Business Suite, SAP NetWeaver, IBM WebSphere Portal, Moodle, Totara, Canvas LMS, Blackboard, PowerSchool, Mattermost, Rocket.Chat, phpBB, vBulletin, phpwind, GLPI, osTicket, SuiteCRM, Microsoft Word, Microsoft Excel, Microsoft Visual Studio, TalentBrew, Magixite, Disciple]
+unless:
+  - class: [third-party-tenant, waf-challenge, placeholder, parked]
+technologies:
+  - {name: SAP NetWeaver, version: 'sap netweaver application server(?: / abap)? ([\d.]+)', rules: [panel-sap], match: [{field: webserver, prefix: [sap netweaver]}, {field: header, prefix: ['sap-system:', 'sap-server:']}]}
+  - {name: Oracle E-Business Suite, rules: [panel-oracle-ebs]}
+  - {name: Oracle WebLogic Server, rules: [panel-weblogic]}
+  - {name: IBM WebSphere, rules: [panel-websphere]}
+  - {name: Apache Tomcat, rules: [panel-tomcat-manager]}
+  - {name: JBoss Application Server, rules: [panel-jboss]}
+  - {name: Adobe ColdFusion, rules: [panel-coldfusion]}
+  - {name: Moodle, match: [{field: header, regex: ['^set-cookie: moodlesession']}]}

@@ -22,6 +22,9 @@ the program is built without Go's networking packages, and
 - More than 200 signatures in readable YAML, covering panels, VPNs and edge
   devices, login flows, APIs, exposures, takeovers, secrets, old software,
   cloud storage and hostname patterns.
+- Technology inventory: six fingerprint modules sort everything a scan reveals into
+  one file per technology, with versions, web servers, ports, and separate lists of
+  vulnerability and data exposure indicators.
 - Your own rules, with regex, word, version-range, status and numeric matchers.
 - Recognises what kind of answer a host gave (real page, WAF challenge, parked,
   placeholder, soft 404) and lets that shape rules and scores.
@@ -32,7 +35,8 @@ the program is built without Go's networking packages, and
 - Severity, confidence and a 0-100 score, with filters for all of them.
 - Reports in JSON, JSONL, CSV and text. Secrets are masked by default.
 - Fast: a scan of about 400,000 records takes 5 to 7 seconds on a
-  four-core desktop, using about 300 MB of memory.
+  four-core desktop, using about 300 MB of memory. With the technology inventory
+  it takes 15 to 25 seconds and about 800 MB.
 
 ## Install
 
@@ -54,7 +58,8 @@ httpx -l hosts.txt -json -irh -favicon -tls-grab -o scan.jsonl
 # Read the summary in the terminal
 httpxray scan.jsonl
 
-# Write report/httpxray.json, .jsonl, .csv and .txt
+# Write report/httpxray.json, .jsonl, .csv and .txt, and the technology
+# inventory in report/fingerprints
 httpxray -o report scan.jsonl
 ```
 
@@ -100,6 +105,29 @@ httpxray inspect scan.jsonl
 httpxray -q -fail-on critical scan.jsonl
 ```
 
+## Technology inventory
+
+With `-o DIR`, HTTPXRay also writes `DIR/fingerprints`:
+
+```text
+fingerprints/
+  report.txt                     statistics, servers, versions, ports, indicators
+  fingerprints.json              the same counts for other programs
+  assets.csv                     every asset with its servers and technologies
+  technologies/
+    web-servers/nginx.txt        one list of assets per technology
+    devops-monitoring/jenkins.txt
+    unconfirmed/...              guesses by httpx that nothing else supports
+  ports/8080-http.txt            assets per port
+  indicators/
+    vulnerabilities.csv          old versions, dangling names, open installers
+    data-exposure.csv            secrets, debug pages, listings, internal names
+```
+
+Use `-no-fingerprints` to skip it. The [output reference](docs/output.md#technology-inventory)
+explains each file, and [your own catalogue](docs/signatures.md#technology-catalogue)
+can add technologies, versions and ports.
+
 ## Commands
 
 | Command | Purpose |
@@ -109,6 +137,8 @@ httpxray -q -fail-on critical scan.jsonl
 | `httpxray rules list` | List rules. Filters: `-category`, `-tag`, `-min-severity`. |
 | `httpxray rules show ID...` | Show rules in full. Globs work. |
 | `httpxray rules validate PATH...` | Check signature files. |
+| `httpxray fingerprints list` | List fingerprint modules and known technologies. |
+| `httpxray fingerprints validate PATH...` | Check technology catalogue files. |
 | `httpxray config init [PATH]` | Write a commented configuration file. |
 
 `httpxray analyze -h` lists every flag. Exit codes: 0 success, 1 error, 2 wrong

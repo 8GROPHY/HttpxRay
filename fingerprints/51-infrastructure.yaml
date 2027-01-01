@@ -1,0 +1,22 @@
+version: 1
+category: infrastructure
+description: Container, virtualisation, server management and storage consoles.
+names: [Axway SecureTransport|SecureTransport, Serv-U, Cerberus FTP Server|CerberusFTPServer, Ceph|Ceph Object Gateway, SeaweedFS, Jamf|Jamf Cloud Node, Kubernetes, Docker, Portainer, Rancher, MinIO|MinIO Console, cPanel, Plesk, Webmin, VMware vSphere, Proxmox VE, Nextcloud, ownCloud, Progress MOVEit|MOVEit, FileZilla, CrushFTP|CrushFTP HTTP Server, GoAnywhere, ViPR, Byte-nginx]
+unless:
+  - class: [third-party-tenant, waf-challenge, placeholder, parked]
+technologies:
+  - {name: Kubernetes, rules: [panel-kubernetes-dashboard], match: [{field: header, prefix: ['x-kubernetes-pf-']}]}
+  - {name: Red Hat OpenShift, rules: [panel-openshift]}
+  - {name: Portainer, rules: [panel-portainer]}
+  - {name: Rancher, rules: [panel-rancher]}
+  - {name: HashiCorp Consul, rules: [panel-consul]}
+  - {name: HashiCorp Nomad, rules: [panel-nomad]}
+  - {name: HashiCorp Vault, rules: [panel-vault]}
+  - {name: MinIO, rules: [panel-minio], match: [{field: webserver, equals: [minio, minio console]}]}
+  - {name: cPanel, rules: [panel-cpanel]}
+  - {name: Plesk, rules: [panel-plesk], match: [{field: header, prefix: ['x-powered-by: plesklin', 'x-powered-by: pleskwin']}]}
+  - {name: Webmin, rules: [panel-webmin], version: 'miniserv/([\d.]+)', match: [{field: webserver, prefix: [miniserv]}]}
+  - {name: VMware vSphere, rules: [panel-vmware]}
+  - {name: Proxmox VE, rules: [panel-proxmox]}
+  - {name: Server management controller, rules: [panel-idrac-ilo]}
+  - {name: Progress MOVEit, match: [{field: title, contains: [moveit transfer, moveit automation]}]}

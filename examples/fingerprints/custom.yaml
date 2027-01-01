@@ -1,0 +1,27 @@
+# A technology catalogue of your own. Use it with:
+#   httpxray -fingerprint-files examples/fingerprints/custom.yaml -o report scan.jsonl
+# Check it with: httpxray fingerprints validate examples/fingerprints/custom.yaml
+version: 1
+category: in-house            # becomes a directory name
+description: Our own software.
+
+# Names as httpx or a server header reports them, with aliases after "|".
+names:
+  - Acme Storefront|acme-store
+
+technologies:
+  # Matchers are the same as in signature files.
+  - name: Acme Gateway
+    version: 'acme-gw/([\d.]+)'   # the group is the version
+    match:
+      - field: webserver
+        prefix: [acme-gw]
+      - field: header
+        prefix: ['x-acme-request-id:']
+
+  # Or identify a product by signatures that already exist.
+  - name: Acme Admin
+    rules: [acme-admin-panel]
+
+ports:
+  "8123": {service: Acme admin, important: true, note: Should never be public}

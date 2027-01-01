@@ -44,6 +44,8 @@ Usage:
   httpxray rules list [filters]          list rules
   httpxray rules show ID...              show rules in full
   httpxray rules validate PATH...        check signature files
+  httpxray fingerprints list             list modules and known technologies
+  httpxray fingerprints validate PATH... check technology catalogue files
   httpxray config init [PATH]            write a commented configuration file
   httpxray version
 
@@ -96,6 +98,8 @@ func (a *app) dispatch(args []string) (int, error) {
 		return exitOK, a.inspect(args[1:])
 	case "rules":
 		return exitOK, a.rules(args[1:])
+	case "fingerprints":
+		return exitOK, a.fingerprints(args[1:])
 	case "config":
 		return exitOK, a.config(args[1:])
 	}

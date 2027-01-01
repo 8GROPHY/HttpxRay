@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
+
+- Technology inventory: six fingerprint modules, a catalogue of more than 1,000
+  technologies and 90 ports, one file per technology and port, and a report with
+  statistics, vulnerability indicators and data exposure indicators.
+- `fingerprints list` and `fingerprints validate` commands.
+- Secrets stay masked in URLs and titles when a filter hides the finding about them.
+
+## 0.1.0
 
 First version.
 
