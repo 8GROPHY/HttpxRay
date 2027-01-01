@@ -248,7 +248,7 @@ httpxray -max-groups 20 testdata/sample.jsonl
 ### `-show-secrets`
 
 Prints secrets in full. By default they are masked everywhere, including in URLs and
-titles. Think before sharing a report made with this flag. [`output.show_secrets`]
+titles; plain URL lists leave out the query string instead. Think before sharing a report made with this flag. [`output.show_secrets`]
 
 ```sh
 httpxray -show-secrets -category secrets testdata/sample.jsonl

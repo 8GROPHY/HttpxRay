@@ -133,9 +133,21 @@ func maskedLink(link string, a *model.Asset, opt Options) string {
 		return link
 	}
 	if i := strings.IndexAny(link, "?#"); i >= 0 {
-		return link[:i] + "?[masked]"
+		return maskText(link[:i], a, opt) + "?[masked]"
 	}
-	return link
+	return maskText(link, a, opt)
+}
+
+// plainLink is maskedLink for lists that other tools read: instead of a mark
+// it leaves the query out, so that the line is still a valid URL.
+func plainLink(a *model.Asset, opt Options) string {
+	link := a.URL
+	if !opt.ShowSecrets && hasSecret(a) {
+		if i := strings.IndexAny(link, "?#"); i >= 0 {
+			link = link[:i]
+		}
+	}
+	return textutil.Clean(maskText(link, a, opt))
 }
 
 // maskCluster hides the secrets of a cluster's example.
@@ -297,8 +309,16 @@ func writeJSON(w *bufio.Writer, r *analyze.Result, opt Options) error {
 
 // writeURLs writes the address of every asset with findings, best score first.
 func writeURLs(w *bufio.Writer, r *analyze.Result, opt Options) error {
+	seen := map[string]bool{} // only shortened addresses can repeat
 	for _, a := range r.Assets {
-		if _, err := w.WriteString(textutil.Clean(maskedLink(a.URL, a, opt)) + "\n"); err != nil {
+		u := plainLink(a, opt)
+		if hasSecret(a) {
+			if seen[u] {
+				continue
+			}
+			seen[u] = true
+		}
+		if _, err := w.WriteString(u + "\n"); err != nil {
 			return err
 		}
 	}
