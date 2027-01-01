@@ -1,0 +1,14 @@
+version: 1
+name: correlations
+description: Combinations that matter more than their parts.
+correlations:
+  - {id: corr-nonprod-panel, name: Management interface on a non-production host, severity: high, all: ['tag:non-production', 'category:exposed-panel', 'class:live|class:auth'], tags: [non-production, panel], next_steps: Compare its access controls and version with production.}
+  - {id: corr-nonprod-login, name: Login reachable on a non-production host, severity: medium, all: ['tag:non-production', 'category:authentication', 'class:live|class:auth'], none: ['category:exposed-panel'], tags: [non-production, login], next_steps: 'Look for test accounts, verbose errors and weaker rate limits.'}
+  - {id: corr-nonprod-exposure, name: Information exposure on a non-production host, severity: high, all: ['tag:non-production', 'category:exposure', 'class:live'], none: ['rule:exp-http-downgrade|rule:exp-redirect-userinput|rule:exp-sensitive-type|rule:exp-private-ip'], tags: [non-production]}
+  - {id: corr-nonprod-api-docs, name: API documentation on a non-production host, severity: high, all: ['tag:non-production', 'rule:api-docs|rule:api-graphql', 'class:live'], tags: [non-production, api]}
+  - {id: corr-internal-live, name: Internally named host serves content, severity: medium, confidence: tentative, all: ['tag:internal', 'class:live', 'category:exposed-panel|category:authentication|category:api|category:default-page'], tags: [internal]}
+  - {id: corr-outdated-panel, name: Management interface on outdated software, severity: high, confidence: tentative, all: ['category:exposed-panel|category:remote-access', 'rule:eol-php|rule:eol-iis|rule:eol-apache-22|rule:eol-tomcat|rule:eol-python2|rule:eol-openssl|rule:eol-nginx|rule:old-*|rule:vuln-apache-2449|rule:vuln-nginx-resolver'], tags: [version]}
+  - {id: corr-legacy-eol, name: Legacy host on end-of-life software, severity: medium, confidence: tentative, all: ['category:legacy', 'tag:eol'], tags: [legacy, version]}
+  - {id: corr-forgotten, name: Forgotten non-production server, severity: medium, confidence: tentative, all: ['tag:non-production|category:legacy', 'category:default-page'], tags: [forgotten]}
+  - {id: corr-open-registration-internal, name: Registration on an internal or admin host, severity: high, confidence: tentative, all: ['rule:auth-registration', 'tag:internal|tag:admin|category:exposed-panel'], tags: [registration]}
+  - {id: corr-monitoring-open, name: Monitoring host without a login, severity: high, confidence: tentative, all: ['rule:host-monitoring', 'tag:unauthenticated', 'class:live'], tags: [monitoring]}

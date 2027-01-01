@@ -1,0 +1,388 @@
+[
+  {
+    "timestamp": "2026-11-03T09:00:01.000Z",
+    "port": "443",
+    "url": "https://www.example.com",
+    "input": "www.example.com",
+    "title": "Example Shop | Home",
+    "scheme": "https",
+    "webserver": "cloudflare",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "www.example.com",
+    "host_ip": "192.0.2.11",
+    "path": "/",
+    "time": "43.5ms",
+    "a": [
+      "192.0.2.11"
+    ],
+    "tech": [
+      "Cloudflare",
+      "HSTS",
+      "React",
+      "Next.js:14.1.0"
+    ],
+    "words": 3120,
+    "lines": 804,
+    "status_code": 200,
+    "content_length": 48210,
+    "failed": false,
+    "cdn_name": "cloudflare",
+    "cdn_type": "waf",
+    "cdn": true,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:02.000Z",
+    "port": "443",
+    "url": "https://origin-www.example.com",
+    "input": "origin-www.example.com",
+    "title": "Example Shop | Home",
+    "scheme": "https",
+    "webserver": "nginx/1.18.0",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "origin-www.example.com",
+    "host_ip": "198.51.100.20",
+    "path": "/",
+    "time": "46.5ms",
+    "a": [
+      "198.51.100.20"
+    ],
+    "tech": [
+      "Nginx:1.18.0",
+      "React",
+      "Next.js:14.1.0"
+    ],
+    "words": 3120,
+    "lines": 804,
+    "status_code": 200,
+    "content_length": 48210,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:03.000Z",
+    "port": "443",
+    "url": "https://jenkins.dev.example.com",
+    "input": "jenkins.dev.example.com",
+    "title": "Dashboard [Jenkins]",
+    "scheme": "https",
+    "webserver": "Jetty(10.0.18)",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "jenkins.dev.example.com",
+    "host_ip": "198.51.100.31",
+    "path": "/",
+    "time": "49.5ms",
+    "a": [
+      "198.51.100.31"
+    ],
+    "tech": [
+      "Jenkins:2.440.1",
+      "Java",
+      "Jetty:10.0.18"
+    ],
+    "words": 158,
+    "lines": 24,
+    "status_code": 200,
+    "content_length": 1424,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ],
+    "header": {
+      "x_jenkins": "2.440.1",
+      "server": "Jetty(10.0.18)"
+    },
+    "favicon": "81586312"
+  },
+  {
+    "timestamp": "2026-11-03T09:00:04.000Z",
+    "port": "443",
+    "url": "https://gitlab.example.com",
+    "input": "gitlab.example.com",
+    "location": "https://gitlab.example.com/users/sign_in",
+    "scheme": "https",
+    "webserver": "nginx",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "gitlab.example.com",
+    "host_ip": "192.0.2.14",
+    "path": "/",
+    "time": "52.5ms",
+    "a": [
+      "192.0.2.14"
+    ],
+    "tech": [
+      "GitLab",
+      "Nginx"
+    ],
+    "words": 0,
+    "lines": 0,
+    "status_code": 302,
+    "content_length": 0,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:05.000Z",
+    "port": "443",
+    "url": "https://gitlab.example.com/users/sign_in",
+    "input": "gitlab.example.com",
+    "title": "Sign in · GitLab",
+    "scheme": "https",
+    "webserver": "nginx",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "gitlab.example.com",
+    "host_ip": "192.0.2.15",
+    "path": "/users/sign_in",
+    "time": "55.5ms",
+    "a": [
+      "192.0.2.15"
+    ],
+    "tech": [
+      "GitLab",
+      "Nginx",
+      "Ruby on Rails"
+    ],
+    "words": 164,
+    "lines": 25,
+    "status_code": 200,
+    "content_length": 1480,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:06.000Z",
+    "port": "443",
+    "url": "https://grafana.internal.example.com/login",
+    "input": "grafana.internal.example.com",
+    "title": "Grafana",
+    "scheme": "https",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "grafana.internal.example.com",
+    "host_ip": "192.0.2.16",
+    "path": "/login",
+    "time": "58.5ms",
+    "a": [
+      "192.0.2.16"
+    ],
+    "tech": [
+      "Grafana:10.2.0"
+    ],
+    "words": 166,
+    "lines": 25,
+    "status_code": 200,
+    "content_length": 1494,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:07.000Z",
+    "port": "9090",
+    "url": "http://prometheus.internal.example.com:9090/graph",
+    "input": "prometheus.internal.example.com",
+    "title": "Prometheus Time Series Collection and Processing Server",
+    "scheme": "http",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "prometheus.internal.example.com",
+    "host_ip": "192.0.2.17",
+    "path": "/graph",
+    "time": "61.5ms",
+    "a": [
+      "192.0.2.17"
+    ],
+    "words": 171,
+    "lines": 26,
+    "status_code": 200,
+    "content_length": 1543,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:08.000Z",
+    "port": "443",
+    "url": "https://vpn.example.com",
+    "input": "vpn.example.com",
+    "location": "/global-protect/login.esp",
+    "scheme": "https",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "vpn.example.com",
+    "host_ip": "192.0.2.18",
+    "path": "/",
+    "time": "64.5ms",
+    "a": [
+      "192.0.2.18"
+    ],
+    "words": 0,
+    "lines": 0,
+    "status_code": 302,
+    "content_length": 0,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:09.000Z",
+    "port": "443",
+    "url": "https://mail.example.com",
+    "input": "mail.example.com",
+    "location": "/owa/",
+    "scheme": "https",
+    "webserver": "Microsoft-IIS/10.0",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "mail.example.com",
+    "host_ip": "192.0.2.19",
+    "path": "/",
+    "time": "67.5ms",
+    "a": [
+      "192.0.2.19"
+    ],
+    "tech": [
+      "IIS:10.0",
+      "Microsoft ASP.NET",
+      "Windows Server"
+    ],
+    "words": 0,
+    "lines": 0,
+    "status_code": 302,
+    "content_length": 0,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:10.000Z",
+    "port": "443",
+    "url": "https://sso.example.com",
+    "input": "sso.example.com",
+    "location": "https://login.microsoftonline.com/00000000-0000-0000-0000-000000000000/oauth2/v2.0/authorize?client_id=11111111-1111-1111-1111-111111111111&response_type=id_token&redirect_uri=https%3A%2F%2Fsso.example.com%2Fcb&state=eyJhbGciOiJub25lIn0aaaa.eyJzdWIiOiJkZW1vIn0aaaa",
+    "scheme": "https",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "sso.example.com",
+    "host_ip": "192.0.2.20",
+    "path": "/",
+    "time": "70.5ms",
+    "a": [
+      "192.0.2.20"
+    ],
+    "words": 0,
+    "lines": 0,
+    "status_code": 302,
+    "content_length": 0,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:11.000Z",
+    "port": "443",
+    "url": "https://api.example.com",
+    "input": "api.example.com",
+    "scheme": "https",
+    "webserver": "kong/3.4.2",
+    "content_type": "application/json",
+    "method": "GET",
+    "host": "api.example.com",
+    "host_ip": "192.0.2.21",
+    "path": "/",
+    "time": "73.5ms",
+    "a": [
+      "192.0.2.21"
+    ],
+    "words": 6,
+    "lines": 1,
+    "status_code": 401,
+    "content_length": 58,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  },
+  {
+    "timestamp": "2026-11-03T09:00:12.000Z",
+    "port": "443",
+    "url": "https://api-staging.example.com/swagger-ui/index.html",
+    "input": "api-staging.example.com",
+    "title": "Swagger UI",
+    "scheme": "https",
+    "content_type": "text/html",
+    "method": "GET",
+    "host": "api-staging.example.com",
+    "host_ip": "192.0.2.22",
+    "path": "/swagger-ui/index.html",
+    "time": "76.5ms",
+    "a": [
+      "192.0.2.22"
+    ],
+    "tech": [
+      "Swagger UI"
+    ],
+    "words": 175,
+    "lines": 26,
+    "status_code": 200,
+    "content_length": 1571,
+    "failed": false,
+    "knowledgebase": {
+      "pHash": 0
+    },
+    "resolvers": [
+      "192.0.2.53:53"
+    ]
+  }
+]

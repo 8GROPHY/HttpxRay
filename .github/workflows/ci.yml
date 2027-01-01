@@ -1,0 +1,27 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - run: go vet ./...
+      - run: go test ./...
+      - if: matrix.os == 'ubuntu-latest'
+        run: |
+          test -z "$(gofmt -l .)"
+          go test -race ./...
+          go run ./cmd/httpxray rules validate signatures examples/signatures
+          VERSION=ci sh scripts/build.sh

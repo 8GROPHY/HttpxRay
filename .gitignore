@@ -1,0 +1,14 @@
+# Scan data belongs to real targets. Never commit it.
+/input/
+/report/
+/reports/
+/output/
+httpxray-report/
+
+/bin/
+/dist/
+*.exe
+*.test
+*.prof
+/httpxray.yaml
+testdata/fuzz/

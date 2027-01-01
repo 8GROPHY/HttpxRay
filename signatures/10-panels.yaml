@@ -1,0 +1,103 @@
+version: 1
+name: panels
+description: Administration consoles and management interfaces, recognised by title, technology, header or favicon hash.
+defaults:
+  category: exposed-panel
+  severity: medium
+  confidence: firm
+  tags: [panel]
+  next_steps: Confirm the product is in scope, note its version, then check whether it is reachable without logging in and whether default accounts are allowed by the programme's rules.
+  unless:
+    - class: [third-party-tenant, waf-challenge, placeholder, parked]
+rules:
+  # CI/CD and developer platforms
+  - {id: panel-jenkins, name: Jenkins, severity: high, tags: [ci-cd, login], match: [{field: title, regex: ['\[jenkins\]$', '^(sign in|dashboard) (-|\[)\s?jenkins', '^jenkins$']}, {field: tech, prefix: [jenkins]}, {field: header, prefix: ['x-jenkins:', 'x-hudson:']}, {field: favicon, equals: ['81586312']}]}
+  - {id: panel-gitlab, name: GitLab, tags: [ci-cd, source-code, login], match: [{field: title, regex: ['\bgitlab\b.{0,20}$', '^sign in . gitlab']}, {field: tech, equals: [gitlab]}, {field: header, prefix: ['x-gitlab-']}]}
+  - {id: panel-gitea, name: Gitea or Forgejo, tags: [source-code, login], match: [{field: title, regex: ['\b(gitea|forgejo|gogs)\b']}, {field: tech, prefix: [gitea, forgejo, gogs]}]}
+  - {id: panel-bitbucket, name: Bitbucket Server, tags: [source-code, login], match: [{field: title, regex: ['log in - bitbucket', '^bitbucket$']}, {field: tech, prefix: [atlassian bitbucket]}]}
+  - {id: panel-teamcity, name: TeamCity, severity: high, tags: [ci-cd, login], match: [{field: title, contains: [teamcity]}, {field: tech, prefix: [teamcity]}, {field: header, prefix: ['x-teamcity']}]}
+  - {id: panel-argocd, name: Argo CD, severity: high, tags: [ci-cd, kubernetes, login], match: [{field: title, equals: [argo cd]}, {field: tech, prefix: [argo cd]}]}
+  - {id: panel-argo-workflows, name: Argo Workflows, severity: high, tags: [ci-cd, kubernetes], match: [{field: title, regex: ['^argo workflows?\b', '^argo$']}]}
+  - {id: panel-sonarqube, name: SonarQube, tags: [ci-cd, source-code, login], description: 'Projects are readable without an account when "Force user authentication" is off.', match: [{field: title, equals: [sonarqube]}, {field: tech, prefix: [sonarqube]}]}
+  - {id: panel-nexus, name: Sonatype Nexus Repository, severity: high, tags: [ci-cd, artifacts], description: Anonymous read access can expose internal packages., match: [{field: title, contains: [nexus repository]}, {field: webserver, prefix: [nexus/]}, {field: tech, prefix: [sonatype nexus]}]}
+  - {id: panel-artifactory, name: JFrog Artifactory, severity: high, tags: [ci-cd, artifacts], match: [{field: title, equals: [jfrog], regex: ['\bartifactory\b']}, {field: header, prefix: ['x-artifactory-', 'x-jfrog-']}, {field: webserver, prefix: [artifactory]}, {field: tech, contains: [artifactory]}]}
+  - {id: panel-harbor, name: Harbor registry, tags: [containers, artifacts], match: [{field: title, equals: [harbor]}, {field: tech, equals: [harbor]}]}
+  - {id: panel-atlantis, name: Atlantis (Terraform), severity: high, tags: [ci-cd, infrastructure], match: [{field: title, equals: [atlantis]}]}
+  - {id: panel-ansible, name: Ansible Automation Platform or AWX, severity: high, tags: [automation, infrastructure, login], match: [{field: title, regex: ['^ansible (automation|tower)', '^awx$']}]}
+  - {id: panel-rundeck, name: Rundeck, severity: high, tags: [automation, login], match: [{field: title, contains: [rundeck]}]}
+  - {id: panel-airflow, name: Apache Airflow, severity: high, tags: [automation, data, login], match: [{field: title, regex: ['^(airflow|dags - airflow|sign in - airflow)', '- airflow$']}, {field: tech, prefix: [apache airflow]}]}
+  - {id: panel-jupyter, name: Jupyter, severity: critical, tags: [code-execution, data], description: An open notebook server runs arbitrary code by design., match: [{field: title, regex: ['^(jupyterhub|jupyterlab|jupyter (notebook|server|lab)|home page - select or create a notebook)']}, {field: tech, prefix: [jupyter]}]}
+  - {id: panel-rstudio, name: RStudio Server, severity: high, tags: [code-execution, login], match: [{field: title, regex: ['^r-?studio\b']}, {field: webserver, prefix: [rstudio]}]}
+  - {id: panel-vscode-server, name: code-server, severity: high, tags: [code-execution, login], match: [{field: title, equals: [code-server login, code-server]}]}
+  # Containers and orchestration
+  - {id: panel-kubernetes-dashboard, name: Kubernetes Dashboard, severity: high, tags: [kubernetes], match: [{field: title, equals: [kubernetes dashboard]}]}
+  - {id: panel-rancher, name: Rancher, severity: high, tags: [kubernetes, login], match: [{field: title, equals: [rancher]}, {field: header, prefix: ['x-rancher-version']}]}
+  - {id: panel-portainer, name: Portainer, severity: high, tags: [containers, login], match: [{field: title, prefix: [portainer]}, {field: tech, prefix: [portainer]}]}
+  - {id: panel-openshift, name: Red Hat OpenShift console, severity: high, tags: [kubernetes, login], match: [{field: title, regex: ['openshift.*(console|log ?in)']}]}
+  - {id: panel-traefik, name: Traefik dashboard, tags: [proxy], match: [{field: title, equals: [traefik]}]}
+  - {id: panel-consul, name: HashiCorp Consul, severity: high, tags: [infrastructure, secrets], match: [{field: title, regex: ['^consul( by hashicorp)?$']}]}
+  - {id: panel-vault, name: HashiCorp Vault, severity: medium, tags: [secrets, login], match: [{field: title, equals: [vault]}]}
+  - {id: panel-nomad, name: HashiCorp Nomad, severity: high, tags: [infrastructure, code-execution], match: [{field: title, equals: [nomad]}]}
+  # Monitoring and logs
+  - {id: panel-grafana, name: Grafana, tags: [monitoring, login], description: Check for anonymous access and public dashboards., match: [{field: title, equals: [grafana]}, {field: tech, prefix: [grafana]}]}
+  - {id: panel-kibana, name: Kibana or OpenSearch Dashboards, severity: high, tags: [monitoring, logs, data], match: [{field: title, equals: [kibana, elastic, opensearch dashboards]}, {field: header, prefix: ['kbn-name:', 'kbn-version:', 'osd-name:']}, {field: tech, prefix: [kibana]}]}
+  - {id: panel-prometheus, name: Prometheus or Alertmanager, severity: high, confidence: certain, tags: [monitoring, unauthenticated], description: Prometheus has no login of its own. A page that loads usually shows internal targets and hostnames., match: [{field: title, regex: ['^(prometheus time series|prometheus$|alertmanager$|thanos \|)']}, {field: tech, equals: [prometheus]}]}
+  - {id: panel-zabbix, name: Zabbix, tags: [monitoring, login], match: [{field: title, regex: ['zabbix.*: zabbix$', '^zabbix$']}, {field: tech, prefix: [zabbix]}]}
+  - {id: panel-nagios, name: Nagios or Icinga, tags: [monitoring, login], match: [{field: title, regex: ['^(nagios|icinga|centreon|check_?mk)\b']}]}
+  - {id: panel-netdata, name: Netdata, tags: [monitoring, unauthenticated], match: [{field: title, prefix: [netdata]}, {field: webserver, prefix: [netdata]}]}
+  - {id: panel-graylog, name: Graylog, tags: [logs, login], match: [{field: title, prefix: [graylog]}]}
+  - {id: panel-splunk, name: Splunk, tags: [logs, login], match: [{field: webserver, prefix: [splunkd]}, {field: title, regex: ['^login \| splunk']}]}
+  - {id: panel-sentry, name: Sentry (self-hosted), tags: [monitoring, login], match: [{field: title, regex: ['^(login \| )?sentry$']}]}
+  - {id: panel-blue-iris, name: Blue Iris camera server, tags: [camera, login], match: [{field: title, prefix: [blue iris]}]}
+  - {id: panel-appdynamics, name: AppDynamics controller, tags: [monitoring, login], match: [{field: title, equals: [appdynamics]}]}
+  # Databases and data tools
+  - {id: panel-phpmyadmin, name: phpMyAdmin, severity: high, tags: [database, login], match: [{field: title, contains: [phpmyadmin]}, {field: tech, prefix: [phpmyadmin]}]}
+  - {id: panel-pgadmin, name: pgAdmin or pgweb, severity: high, tags: [database, login], match: [{field: title, regex: ['^pgadmin\b', '^pgweb$']}]}
+  - {id: panel-adminer, name: Adminer, severity: high, tags: [database, login], match: [{field: title, regex: ['\badminer$', '^login - adminer']}]}
+  - {id: panel-mongo-express, name: mongo-express, severity: critical, tags: [database], match: [{field: title, regex: ['\bmongo express$']}]}
+  - {id: panel-elasticsearch-tools, name: Elasticsearch admin tool, severity: high, tags: [database, data], match: [{field: title, equals: [cerebro, elasticsearch-head, elasticvue, dejavu]}]}
+  - {id: panel-solr, name: Apache Solr admin, severity: high, tags: [data, unauthenticated], match: [{field: title, equals: [solr admin]}]}
+  - {id: panel-superset, name: Apache Superset, severity: high, tags: [data, login], match: [{field: title, equals: [superset]}, {field: tech, prefix: [apache superset]}]}
+  - {id: panel-metabase, name: Metabase, tags: [data, login], match: [{field: title, equals: [metabase]}, {field: tech, prefix: [metabase]}]}
+  - {id: panel-redash, name: Redash, tags: [data, login], match: [{field: title, regex: ['^(login to )?redash$']}]}
+  - {id: panel-hadoop, name: 'Hadoop, Spark or Flink UI', severity: high, tags: [data, code-execution, unauthenticated], match: [{field: title, regex: ['^(namenode information|all applications|spark (master|history|jobs)|apache flink)']}]}
+  - {id: panel-kafka-ui, name: Kafka UI, severity: high, tags: [data, messaging], match: [{field: title, regex: ['^(ui for apache kafka|kafka ?ui|akhq|kafdrop|cmak)\b']}]}
+  - {id: panel-rabbitmq, name: RabbitMQ management, severity: high, tags: [messaging, login], match: [{field: title, equals: [rabbitmq management]}, {field: tech, prefix: [rabbitmq]}]}
+  - {id: panel-minio, name: MinIO console, severity: high, tags: [storage, login], match: [{field: title, equals: [minio console, minio browser]}, {field: webserver, equals: [minio console]}]}
+  - {id: panel-flower, name: Celery Flower, severity: high, tags: [automation], match: [{field: title, equals: [flower, celery flower]}]}
+  # Hosting, network and virtualisation
+  - {id: panel-cpanel, name: cPanel or WHM, tags: [hosting, login], match: [{field: title, regex: ['^(cpanel|whm) login$', '^webmail login$']}, {field: webserver, prefix: [cpsrvd]}]}
+  - {id: panel-plesk, name: Plesk, tags: [hosting, login], match: [{field: title, prefix: [plesk]}, {field: webserver, prefix: [sw-cp-server]}]}
+  - {id: panel-webmin, name: Webmin or Virtualmin, severity: high, tags: [hosting, login], match: [{field: title, regex: ['\b(webmin|usermin|virtualmin)\b']}, {field: webserver, prefix: [miniserv]}]}
+  - {id: panel-vmware, name: VMware vSphere or ESXi, severity: high, tags: [virtualisation, login], match: [{field: title, regex: ['(vsphere|vmware esxi|vcenter|vmware host client|vrealize|aria operations)']}]}
+  - {id: panel-proxmox, name: Proxmox VE, severity: high, tags: [virtualisation, login], match: [{field: title, contains: [proxmox]}]}
+  - {id: panel-idrac-ilo, name: Server management controller, severity: high, tags: [hardware, login], match: [{field: title, regex: ['\b(idrac\d?|integrated lights-out|hpe? ilo|megarac|supermicro bmc|xclarity)\b']}]}
+  - {id: panel-network-appliance, name: Firewall or network appliance, severity: high, tags: [network, login], match: [{field: title, regex: ['^(pfsense|opnsense|fireware xtm|sophos (firewall|user portal)|sonicwall|fortigate|fortimanager|fortianalyzer|watchguard|unifi os|unifi network|routeros|mikrotik|big-ip|cisco (ise|asdm|identity services)|adaptive security appliance|palo alto networks|panorama|aruba|ruckus|ubnt|airos)']}]}
+  - {id: panel-adc-origin, name: Load balancer management, severity: high, tags: [network, login], match: [{field: title, regex: ['^(big-ip.{0,3}- redirect|haproxy statistics|citrix adc|netscaler (console|gateway|adc))']}]}
+  - {id: panel-voip, name: Telephony system, tags: [voip, login], match: [{field: title, regex: ['^(3cx|freepbx|ribbon sbc|asterisk|cisco unified|avaya|mitel|yealink)\b']}]}
+  - {id: panel-mdm, name: Device management console, severity: high, tags: [mdm, login], match: [{field: title, regex: ['(gravityzone|jamf pro|mobileiron|workspace one|airwatch|manageengine|kaseya|connectwise|screenconnect|beyondtrust|axonius)']}, {field: location, contains: [/airwatch/]}]}
+  # Enterprise middleware
+  - {id: panel-tomcat-manager, name: Tomcat manager, severity: high, tags: [java, login], match: [{field: title, regex: ['^/manager$', 'tomcat web application manager']}, {field: [path, location_path], contains: [/manager/html, /host-manager/]}]}
+  - {id: panel-weblogic, name: Oracle WebLogic console, severity: high, tags: [java, login], match: [{field: title, contains: [weblogic server administration]}, {field: [path, location_path], contains: [/console/login/loginform.jsp]}]}
+  - {id: panel-jboss, name: JBoss or WildFly console, severity: high, tags: [java], match: [{field: title, regex: ['(jboss|wildfly|hal) (management|administration)? ?console', '^welcome to (jboss|wildfly)']}]}
+  - {id: panel-websphere, name: IBM WebSphere or webMethods administration, severity: high, tags: [java, login], match: [{field: title, regex: ['integration server administrator', 'ibm admin console', 'websphere.*(console|admin)']}]}
+  - {id: panel-sap, name: SAP NetWeaver, tags: [erp, login], match: [{field: webserver, prefix: [sap netweaver, sap web application]}, {field: [path, location_path], contains: [/irj/portal, /sap/bc/gui, /nwa/]}]}
+  - {id: panel-oracle-ebs, name: Oracle E-Business Suite or PeopleSoft, tags: [erp, login], match: [{field: [path, location_path], contains: [/oa_html/, /psp/, /psc/, /ps/signon.html]}, {field: title, contains: [e-business suite, oracle peoplesoft]}]}
+  - {id: panel-coldfusion, name: ColdFusion administrator, severity: high, tags: [login], match: [{field: title, contains: [coldfusion administrator]}, {field: [path, location_path], contains: [/cfide/]}]}
+  - {id: panel-aem, name: Adobe Experience Manager, severity: medium, tags: [cms, login], match: [{field: title, equals: [aem sign in]}, {field: [path, location_path], contains: [/libs/granite/, /system/console, /crx/de]}]}
+  - {id: panel-keycloak, name: Keycloak, tags: [identity, login], match: [{field: title, regex: ['^welcome to keycloak', 'keycloak admin', '^sign in to keycloak']}]}
+  - {id: panel-strapi, name: Strapi, tags: [cms], match: [{field: title, contains: [strapi]}, {field: header, equals: ['x-powered-by: strapi <strapi.io>']}]}
+  - {id: panel-moveit, name: Managed file transfer server, severity: high, tags: [file-transfer, login], description: File transfer products have a long record of critical pre-authentication bugs., match: [{field: title, regex: ['\b(moveit|goanywhere|serv-u|crushftp|accellion|kiteworks|cerberus ftp|globalscape|aspera|sharefile storage|cleo (harmony|vltrader|lexicom)|wing ftp)\b']}, {field: webserver, prefix: [serv-u, crushftp, moveit]}]}
+  - {id: panel-secrets-manager, name: Password or secret manager, tags: [secrets, login], match: [{field: title, regex: ['^(bitwarden|vaultwarden|passbolt|akeyless|thycotic|secret server|cyberark|password safe)\b']}]}
+  - {id: panel-low-code, name: Internal tool builder, severity: high, tags: [automation, login], match: [{field: title, regex: ['^(n8n(\.io)?|retool|appsmith|tooljet|budibase|nocodb|node-red)\b']}]}
+  - {id: panel-llm-ui, name: AI or LLM interface, tags: [ai], description: 'Look for unauthenticated model access, tool execution and stored conversations.', match: [{field: title, regex: ['^(open webui|ollama|flowise|langflow|gradio|streamlit|litellm|comfyui|stable diffusion|dify|anythingllm|librechat|mlflow|chatmcp)\b']}, {field: tech, prefix: [model context protocol, gradio, streamlit]}]}
+  - id: panel-generic-admin
+    name: Administrative interface
+    confidence: tentative
+    tags: [generic]
+    description: The page title calls itself an admin, control or management interface.
+    match:
+      - field: title
+        regex: ['\badmin(istrator)?\b( \w+)? (panel|portal|console|interface|center|site|login|ui|dashboard|area)\b', '^admin$', '\b(control|admin) panel\b', '\bcockpit\b', '^(.{0,30}[\s|:-])?admin$', '\b(management|operator) console\b', '\bback ?office\b']
+    when:
+      - class: [live, auth]

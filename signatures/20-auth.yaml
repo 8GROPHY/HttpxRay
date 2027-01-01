@@ -1,0 +1,43 @@
+version: 1
+name: auth
+description: Login pages, single sign-on, remote access gateways and account flows.
+defaults:
+  category: authentication
+  severity: low
+  confidence: firm
+  tags: [login]
+  unless:
+    - class: [third-party-tenant, waf-challenge, placeholder, parked]
+rules:
+  - {id: vpn-globalprotect, name: Palo Alto GlobalProtect, category: remote-access, severity: high, tags: [vpn, edge-device], next_steps: Fingerprint the version passively where possible and compare with Palo Alto advisories., match: [{field: title, contains: [globalprotect]}, {field: [path, location_path], contains: [/global-protect/]}]}
+  - {id: vpn-citrix-gateway, name: Citrix Gateway or NetScaler, category: remote-access, severity: high, tags: [vpn, edge-device], match: [{field: title, equals: [citrix gateway, netscaler gateway, netscaler aaa]}, {field: [path, location_path], contains: [/logon/logonpoint/, /vpn/index.html, /citrix/]}]}
+  - {id: vpn-fortinet, name: Fortinet SSL VPN, category: remote-access, severity: high, tags: [vpn, edge-device], match: [{field: [path, location_path], contains: [/remote/login, /remote/fgt_lang]}, {field: webserver, equals: [xxxxxxxx-xxxxx]}]}
+  - {id: vpn-ivanti, name: Ivanti or Pulse Connect Secure, category: remote-access, severity: high, tags: [vpn, edge-device], match: [{field: title, regex: ['^(pulse connect secure|ivanti connect secure|ivanti\(r\) cloud services)']}, {field: [path, location_path], contains: [/dana-na/, /dana-admin/]}]}
+  - {id: vpn-cisco, name: Cisco AnyConnect or Secure Firewall, category: remote-access, severity: high, tags: [vpn, edge-device], match: [{field: [path, location_path], contains: ['/+cscoe+/', '/+webvpn+/']}, {field: title, equals: [ssl vpn service]}]}
+  - {id: vpn-f5-apm, name: F5 BIG-IP APM, category: remote-access, severity: medium, tags: [vpn, edge-device], match: [{field: [path, location_path], regex: ['/my\.(policy|logon\.php3)\b', '/f5networks-sso-req']}]}
+  - {id: vpn-other, name: VPN or remote access portal, category: remote-access, severity: medium, tags: [vpn], match: [{field: title, regex: ['\b(ssl[ -]?vpn|vpn (portal|login|service|access)|sonicwall - virtual office|check point mobile|openvpn|access server client portal|array networks|zero trust proxy)\b']}, {field: [path, location_path], contains: [/sslvpn/, /sslvpnlogin]}]}
+  - {id: remote-horizon, name: Omnissa (VMware) Horizon, category: remote-access, severity: high, tags: [vdi, edge-device], match: [{field: title, equals: [vmware horizon, omnissa horizon]}]}
+  - {id: remote-rdweb, name: Microsoft RD Web Access, category: remote-access, severity: high, tags: [vdi, microsoft], match: [{field: [path, location_path], contains: [/rdweb]}, {field: title, regex: ['^(rd web access|remoteapp)\b', 'remote desktop web']}]}
+  - {id: remote-support, name: Remote support tool, category: remote-access, severity: high, tags: [edge-device], match: [{field: title, regex: ['^(remote support portal|guacamole|apache guacamole|teamviewer|screenconnect|meshcentral|rustdesk)\b']}]}
+  - {id: auth-exchange, name: Outlook Web App (on-premises Exchange), severity: high, tags: [mail, microsoft, edge-device], match: [{field: [path, location_path], contains: [/owa/, /ecp/]}, {field: title, equals: [outlook, outlook web app]}, {field: header, prefix: ['x-owa-version:']}], unless: [{field: cname, suffix: [.outlook.com, .office.com, .cloud.microsoft, .office365.com]}, {field: location, contains: [outlook.office.com, outlook.office365.com, outlook.cloud.microsoft, outlook.live.com]}]}
+  - {id: auth-adfs, name: Microsoft AD FS, severity: medium, tags: [sso, microsoft], match: [{field: [path, location_path], contains: [/adfs/ls, /adfs/oauth2]}]}
+  - {id: auth-webmail, name: Webmail login, severity: medium, tags: [mail], match: [{field: title, regex: ['\b(roundcube|zimbra|squirrelmail|horde|rainloop|sogo|mdaemon|icewarp)\b', '^webmail\b']}]}
+  - {id: auth-oidc, name: OAuth or OpenID Connect redirect, severity: low, tags: [sso, oauth], description: 'The redirect exposes the client ID, scopes and redirect_uri.', next_steps: 'Review redirect_uri validation, state handling and the client ID''s exposure by hand.', match: [{field: [path, location_path], regex: ['/oauth2?/(v\d/)?auth', '/openid-connect/auth', '/as/authorization\.oauth2', '/oauth2/authorization/', '[?&]response_type=(code|token|id_token)', '/connect/authorize']}]}
+  - {id: auth-oauth-implicit, name: OAuth implicit flow in use, severity: medium, tags: [sso, oauth], description: The redirect asks for a token in the response itself. Implicit flow is discouraged because tokens leak through URLs., match: [{field: location, regex: ['[?&]response_type=[^&]*token']}], unless: [{field: location, regex: ['response_mode=form_post']}]}
+  - {id: auth-saml, name: SAML single sign-on, severity: low, tags: [sso, saml], match: [{field: [path, location_path], regex: ['[?&]samlrequest=', '/saml2?(/|\d)', '/idp/profile/', '/simplesaml', '/sso/saml']}]}
+  - {id: auth-keycloak-realm, name: Keycloak realm in redirect, severity: low, tags: [sso, keycloak], match: [{field: [path, location_path], regex: ['/(auth/)?realms/[^/?]+']}]}
+  - {id: auth-idp-hosted, name: Login through a hosted identity provider, severity: info, tags: [sso], match: [{field: location, regex: ['^https://[^/]*\.(okta|oktapreview|auth0|onelogin|pingone|pingidentity|duosecurity|jumpcloud)\.com', '^https://login\.microsoftonline\.com', '^https://accounts\.google\.com', '^https://[^/]*\.b2clogin\.com', '^https://[^/]*\.cloudflareaccess\.com', '^https://[^/]*\.amazoncognito\.com']}]}
+  - {id: auth-password-reset, name: Password reset or recovery, severity: low, tags: [account-recovery], match: [{field: title, regex: ['\b(reset|forgot(ten)?|recover|change)\b.{0,12}\b(password|username)\b', 'self[- ]service password']}, {field: [path, location_path], regex: ['/(forgot|reset|recover)[-_]?(password|username)?\b']}]}
+  - {id: auth-registration, name: Open registration, severity: low, tags: [registration], description: Self-registration on a staff or partner system can turn into unintended access., match: [{field: title, regex: ['\b(user |account )?(registration|sign[- ]?up)\b', '\bcreate (an |your )?account\b']}, {field: [path, location_path], regex: ['/(register|signup|sign-up|registration|wp-signup\.php)\b']}]}
+  - {id: auth-basic, name: HTTP Basic authentication, severity: low, tags: [http-auth], description: 'The server itself asks for credentials, often an internal tool put behind a shared password.', match: [{field: tech, equals: [basic]}, {field: header, prefix: ['www-authenticate: basic']}], when: [{status: ['401']}]}
+  - {id: auth-ntlm, name: NTLM or Negotiate authentication, severity: medium, tags: [http-auth, microsoft], description: NTLM challenges disclose the internal domain and host name., match: [{field: header, prefix: ['www-authenticate: ntlm', 'www-authenticate: negotiate']}]}
+  - {id: auth-client-cert, name: Client certificate required, severity: low, confidence: certain, tags: [mtls, restricted], description: 'The service only accepts clients with a certificate, related hosts may not.', match: [{field: title, regex: ['no required ssl certificate was sent', 'ssl certificate error', 'certificate (needed|required|authentication failure)']}, {status: ['496']}]}
+  - id: auth-login-page
+    name: Login page
+    match:
+      - field: title
+        regex: ['\b(log|sign)[- ]?(in|on)\b', '^(anmeld(en|ung)|connexion|inloggen|iniciar sesi[oó]n|accedi|entrar|logowanie)\b', '\bsingle sign[- ]?on\b', '\bauthentication\b']
+      - field: [path, location_path]
+        regex: ['/(log-?in|sign-?in|logon|signon|auth/login|users/sign_in|account/login|accounts/login|wp-login\.php|user/login|sso)\b']
+    when:
+      - class: [live, auth, redirect, forbidden]

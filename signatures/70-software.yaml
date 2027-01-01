@@ -1,0 +1,31 @@
+version: 1
+name: software
+description: >
+  Versions with known problems. Version strings are evidence, not proof: Linux
+  distributions backport fixes without changing them. End-of-life dates were
+  checked on 2027-01-01.
+defaults:
+  category: outdated-software
+  severity: low
+  confidence: tentative
+  tags: [version]
+  next_steps: Confirm the exact version and whether the distribution backports fixes before reporting.
+rules:
+  - {id: vuln-apache-2449, name: Apache HTTP Server path traversal (CVE-2021-41773 / CVE-2021-42013), category: vulnerable-software, severity: critical, confidence: firm, tags: [cve], references: ['https://httpd.apache.org/security/vulnerabilities_24.html'], match: [{version: {product: [Apache HTTP Server, Apache], range: '>=2.4.49 <=2.4.50'}}]}
+  - {id: vuln-nginx-resolver, name: nginx resolver off-by-one (CVE-2021-23017), category: vulnerable-software, severity: medium, tags: [cve], description: 'Only affects servers that use the "resolver" directive.', references: ['https://nginx.org/en/security_advisories.html'], match: [{version: {product: nginx, range: '>=0.6.18 <1.20.1'}}], unless: [{field: webserver, contains: [(ubuntu), (debian)]}]}
+  - {id: vuln-jquery-xss, name: jQuery with known XSS issues (CVE-2020-11022 / CVE-2020-11023), category: vulnerable-software, severity: low, tags: [cve, javascript], description: 'Exploitable only where untrusted HTML reaches jQuery''s DOM methods.', references: ['https://blog.jquery.com/2020/04/10/jquery-3-5-0-released/'], match: [{version: {product: jQuery, range: '>=1.2 <3.5.0'}}]}
+  - {id: eol-php, name: End-of-life PHP, severity: medium, tags: [eol, php], description: PHP 8.2 and older no longer receive security fixes., references: ['https://www.php.net/supported-versions.php'], match: [{version: {product: PHP, range: '<8.3'}}]}
+  - {id: eol-drupal, name: End-of-life Drupal, severity: medium, tags: [eol, cms], description: 'Drupal 10 left support on 2026-12-09, older majors earlier.', references: ['https://www.drupal.org/about/core/policies/core-release-cycles/schedule'], match: [{version: {product: Drupal, range: '<11'}}]}
+  - {id: eol-iis, name: IIS on an unsupported Windows Server, severity: medium, tags: [eol, microsoft], description: 'IIS 8.5 and older ship with Windows Server 2012 R2 and earlier, which are out of standard support.', match: [{version: {product: [IIS, Microsoft-IIS], range: '<10'}}]}
+  - {id: eol-openssl, name: End-of-life OpenSSL, tags: [eol], description: OpenSSL 1.1.1 and older have no public security fixes., match: [{version: {product: OpenSSL, range: '<3.0'}}]}
+  - {id: eol-aspnet, name: Old ASP.NET runtime, tags: [eol, microsoft], match: [{version: {product: Microsoft ASP.NET, range: '<4.0'}}]}
+  - {id: eol-apache-22, name: End-of-life Apache HTTP Server, severity: medium, tags: [eol], match: [{version: {product: [Apache HTTP Server, Apache], range: '<2.4'}}]}
+  - {id: eol-nginx, name: Old nginx branch, tags: [eol], description: Branches before 1.26 stopped receiving fixes some time ago., match: [{version: {product: nginx, range: '<1.26'}}], unless: [{field: webserver, contains: [(ubuntu), (debian)]}]}
+  - {id: eol-tomcat, name: End-of-life Apache Tomcat, severity: medium, tags: [eol, java], references: ['https://tomcat.apache.org/whichversion.html'], match: [{version: {product: [Apache Tomcat], range: '<9 || >=10.0 <10.1'}}]}
+  - {id: eol-angularjs, name: AngularJS (end of life), severity: info, confidence: firm, tags: [eol, javascript, csti], description: AngularJS left support in January 2022. Look for client-side template injection., match: [{field: tech, prefix: [angularjs]}]}
+  - {id: eol-python2, name: Python 2, severity: medium, tags: [eol, python], match: [{version: {product: [Python], range: '<3'}}]}
+  - {id: eol-wordpress, name: Old WordPress major version, severity: medium, tags: [eol, cms], match: [{version: {product: WordPress, range: '<6'}}]}
+  - {id: old-coldfusion, name: Adobe ColdFusion, category: vulnerable-software, severity: medium, confidence: firm, tags: [legacy], description: ColdFusion is a frequent target of pre-authentication exploits., match: [{field: webserver, prefix: [coldfusion]}, {field: tech, prefix: [adobe coldfusion]}]}
+  - {id: old-jboss, name: Legacy JBoss, severity: high, confidence: firm, tags: [eol, java, legacy], match: [{version: {product: [JBoss Application Server, JBoss Web], range: '<7.2'}}]}
+  - {id: old-modjk, name: Apache mod_jk, severity: low, confidence: firm, tags: [java, proxy], description: A Tomcat sits behind this proxy. Path normalisation differences are worth a look., match: [{field: tech, prefix: [mod_jk]}, {field: webserver, contains: [mod_jk/]}]}
+  - {id: version-disclosure, name: Server header discloses a version, severity: info, confidence: certain, category: information-disclosure, match: [{field: webserver, regex: ['^[\w -]+/\d+\.\d+']}], unless: [{field: webserver, prefix: [awselb/, microsoft-iis/10, microsoft-httpapi/2]}]}

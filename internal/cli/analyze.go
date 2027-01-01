@@ -1,0 +1,336 @@
+package cli
+
+import (
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/8GROPHY/httpxray/internal/analyze"
+	"github.com/8GROPHY/httpxray/internal/config"
+	"github.com/8GROPHY/httpxray/internal/input"
+	"github.com/8GROPHY/httpxray/internal/model"
+	"github.com/8GROPHY/httpxray/internal/report"
+	"github.com/8GROPHY/httpxray/internal/signature"
+	"github.com/8GROPHY/httpxray/signatures"
+)
+
+// configArg finds -config before the other flags are parsed, because they use
+// the file's values as their defaults.
+func configArg(args []string) string {
+	for i, a := range args {
+		if a == "--" {
+			break
+		}
+		name, v, eq := strings.Cut(strings.TrimLeft(a, "-"), "=")
+		if strings.HasPrefix(a, "-") && name == "config" {
+			if eq {
+				return v
+			}
+			if i+1 < len(args) {
+				return args[i+1]
+			}
+		}
+	}
+	return ""
+}
+
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
+func (a *app) analyze(args []string) (int, error) {
+	cfg := config.Default()
+	if p := configArg(args); p != "" {
+		var err error
+		if cfg, err = config.Load(p); err != nil {
+			return 0, usageError{err}
+		}
+	}
+	fs := flag.NewFlagSet("analyze", flag.ContinueOnError)
+	fs.SetOutput(a.errOut)
+	var (
+		severities, noOutliers, noOrigins = []string(nil), false, false
+		noBuiltin, quiet, noColor         bool
+		stdout, failOn                    string
+	)
+	list := func(to *[]string, name, help string) { fs.Var(&listFlag{to: to}, name, help) }
+
+	fs.String("config", "", "read settings from this YAML `file`; flags override it")
+	fs.StringVar(&cfg.Output.Dir, "o", cfg.Output.Dir, "write reports to this `directory`")
+	fs.StringVar(&cfg.Output.Name, "name", cfg.Output.Name, "base `name` of the report files")
+	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt (default all)")
+	fs.StringVar(&stdout, "stdout", "", "print one report `format` instead of the text summary")
+	fs.IntVar(&cfg.Output.MaxPerGroup, "max-per-group", cfg.Output.MaxPerGroup, "assets shown per group in text, 0 for all")
+	fs.IntVar(&cfg.Output.MaxGroups, "max-groups", cfg.Output.MaxGroups, "groups shown in text, 0 for all")
+	fs.BoolVar(&cfg.Output.ShowSecrets, "show-secrets", cfg.Output.ShowSecrets, "do not mask secrets in reports")
+	fs.BoolVar(&quiet, "q", false, "print nothing but errors and -stdout output")
+	fs.BoolVar(&noColor, "no-color", os.Getenv("NO_COLOR") != "", "disable colours")
+	fs.StringVar(&failOn, "fail-on", "", "exit with code 3 when a finding has at least this `severity`")
+
+	fs.StringVar(&cfg.Input.Format, "input-format", cfg.Input.Format, "auto, jsonl, json, csv or txt")
+	fs.StringVar(&cfg.Input.TextFields, "text-fields", cfg.Input.TextFields, "`order` of the brackets in text input, e.g. status,title,tech")
+	fs.IntVar(&cfg.Workers, "workers", cfg.Workers, "parallel workers, 0 for one per CPU")
+
+	list(&cfg.Scope.Domains, "domain", "only analyse these `domains` and their subdomains, or host globs")
+	list(&cfg.Scope.ExcludeDomains, "exclude-domain", "skip these `domains`")
+	list(&cfg.Scope.Status, "status", "only analyse these status `codes`, e.g. 200,300-399,4xx")
+	list(&cfg.Scope.ExcludeStatus, "exclude-status", "skip these status `codes`")
+	list(&cfg.Scope.Classes, "class", "only analyse these response `classes`, e.g. live,auth")
+	list(&cfg.Scope.ExcludeClasses, "exclude-class", "skip these response `classes`")
+
+	list(&severities, "severity", "only report these `severities`")
+	fs.StringVar(&cfg.Filter.MinSeverity, "min-severity", cfg.Filter.MinSeverity, "lowest `severity` to report")
+	fs.StringVar(&cfg.Filter.MinConfidence, "min-confidence", cfg.Filter.MinConfidence, "tentative, firm or certain")
+	fs.IntVar(&cfg.Filter.MinScore, "min-score", cfg.Filter.MinScore, "lowest asset `score` to report, 0-100")
+	list(&cfg.Filter.Categories, "category", "only report these `categories`")
+	list(&cfg.Filter.ExcludeCategories, "exclude-category", "hide these `categories`")
+	list(&cfg.Filter.Tags, "tag", "only report findings with any of these `tags`")
+	list(&cfg.Filter.ExcludeTags, "exclude-tag", "hide findings with any of these `tags`")
+	list(&cfg.Filter.Rules, "rule", "only report these rule `IDs` (globs allowed)")
+	list(&cfg.Filter.ExcludeRules, "exclude-rule", "hide these rule `IDs` (globs allowed)")
+
+	list(&cfg.Signatures.Paths, "signatures", "add signature `files` or directories")
+	fs.BoolVar(&noBuiltin, "no-builtin", !cfg.Signatures.Builtin, "do not load the built-in signatures")
+	fs.BoolVar(&noOutliers, "no-outliers", !cfg.Analysis.Outliers, "skip the outlier analysis")
+	fs.BoolVar(&noOrigins, "no-origins", !cfg.Analysis.Origins, "skip the exposed-origin analysis")
+	fs.Usage = func() {
+		fmt.Fprintln(a.errOut, "Usage: httpxray analyze [flags] FILE...\n\nLists may be comma-separated or repeated.")
+		fs.PrintDefaults()
+	}
+
+	files, err := parseMixed(fs, args)
+	if err != nil {
+		return 0, err
+	}
+	if len(files) == 0 {
+		return 0, usagef("no input file given")
+	}
+	cfg.Signatures.Builtin = !noBuiltin
+	cfg.Analysis.Outliers, cfg.Analysis.Origins = !noOutliers, !noOrigins
+
+	opt, err := buildOptions(cfg)
+	if err != nil {
+		return 0, err
+	}
+	only := map[model.Severity]bool{}
+	for _, s := range severities {
+		sv, err := model.ParseSeverity(s)
+		if err != nil {
+			return 0, usageError{err}
+		}
+		only[sv] = true
+	}
+	opt.Filter.Severities = only
+	fail := model.Severity(255)
+	if failOn != "" {
+		if fail, err = model.ParseSeverity(failOn); err != nil {
+			return 0, usageError{err}
+		}
+	}
+	for _, f := range append(append([]string{}, cfg.Output.Formats...), stdout) {
+		if f != "" && !contains(report.Formats, f) {
+			return 0, usagef("unknown report format %q (want %s)", f, strings.Join(report.Formats, ", "))
+		}
+	}
+	if cfg.Output.Name == "" || cfg.Output.Name != filepath.Base(cfg.Output.Name) {
+		return 0, usagef("-name must be a plain file name")
+	}
+
+	start := time.Now()
+	progress := !quiet && isTerminal(a.errOut)
+	if progress {
+		last := time.Time{}
+		opt.Progress = func(n int) {
+			if now := time.Now(); now.Sub(last) > 200*time.Millisecond {
+				last = now
+				fmt.Fprintf(a.errOut, "\r%s records", report.Number(n))
+			}
+		}
+	}
+	res, err := analyze.Run(a.ctx, *opt, a.sources(files))
+	if progress {
+		fmt.Fprint(a.errOut, "\r\x1b[K")
+	}
+	if err != nil {
+		return 0, err
+	}
+
+	ropt := report.Options{ToolVersion: version(), Generated: time.Now(), MaxPerGroup: cfg.Output.MaxPerGroup,
+		MaxGroups: cfg.Output.MaxGroups, ShowSecrets: cfg.Output.ShowSecrets}
+	var written []string
+	if cfg.Output.Dir != "" {
+		if err := os.MkdirAll(cfg.Output.Dir, 0o755); err != nil {
+			return 0, err
+		}
+		written = make([]string, len(cfg.Output.Formats))
+		errs := make([]error, len(written))
+		done := make(chan struct{})
+		for i, f := range cfg.Output.Formats {
+			go func() {
+				written[i] = filepath.Join(cfg.Output.Dir, cfg.Output.Name+"."+f)
+				errs[i] = report.WriteFile(written[i], f, res, ropt)
+				done <- struct{}{}
+			}()
+		}
+		for range written {
+			<-done
+		}
+		if err := errors.Join(errs...); err != nil {
+			return 0, err
+		}
+	}
+	switch {
+	case stdout != "":
+		if err := report.Write(a.out, stdout, res, ropt); err != nil {
+			return 0, err
+		}
+	case !quiet:
+		ropt.Color = !noColor && isTerminal(a.out)
+		if cfg.Output.Dir != "" {
+			ropt.MaxGroups, ropt.MaxPerGroup = 15, 3
+		}
+		if err := report.Write(a.out, "txt", res, ropt); err != nil {
+			return 0, err
+		}
+	}
+	if !quiet {
+		for _, w := range written {
+			fmt.Fprintf(a.errOut, "Wrote %s\n", w)
+		}
+		el := time.Since(start)
+		fmt.Fprintf(a.errOut, "Analysed %s records in %s\n", report.Number(res.Summary.Records), el.Round(time.Millisecond))
+	}
+	for s, n := range res.Summary.BySeverity {
+		if sv, _ := model.ParseSeverity(s); n > 0 && sv >= fail {
+			return exitFailOn, nil
+		}
+	}
+	return exitOK, nil
+}
+
+func contains(l []string, v string) bool {
+	for _, x := range l {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *app) sources(files []string) []analyze.Source {
+	out := make([]analyze.Source, len(files))
+	for i, f := range files {
+		out[i] = analyze.Source{Name: f}
+		if f == "-" {
+			out[i] = analyze.Source{Name: "stdin", Open: a.in}
+		}
+	}
+	return out
+}
+
+func loadEngine(cfg *config.Config) (*signature.Engine, error) {
+	var set signature.Set
+	if cfg.Signatures.Builtin {
+		if err := set.LoadFS(signatures.FS); err != nil {
+			return nil, err
+		}
+	}
+	for _, p := range cfg.Signatures.Paths {
+		if err := set.LoadPath(p); err != nil {
+			return nil, err
+		}
+	}
+	if len(set.Rules) == 0 {
+		return nil, usagef("no signatures loaded")
+	}
+	for g, s := range cfg.Signatures.Severity {
+		if _, err := model.ParseSeverity(s); err != nil {
+			return nil, usagef("severity override for %q: %v", g, err)
+		}
+	}
+	return signature.Compile(&set, signature.Overrides{Disable: cfg.Signatures.Disable, Severity: cfg.Signatures.Severity})
+}
+
+func lower(l []string) []string {
+	out := make([]string, len(l))
+	for i, s := range l {
+		out[i] = strings.ToLower(strings.TrimSpace(s))
+	}
+	return out
+}
+
+func statuses(l []string) ([][2]int, error) {
+	var out [][2]int
+	for _, s := range l {
+		r, err := signature.ParseStatus(s)
+		if err != nil {
+			return nil, usageError{err}
+		}
+		out = append(out, r...)
+	}
+	return out, nil
+}
+
+func buildOptions(cfg *config.Config) (*analyze.Options, error) {
+	opt := &analyze.Options{Workers: cfg.Workers, Suppress: cfg.Suppress, Outliers: cfg.Analysis.Outliers,
+		OutlierMinAssets: cfg.Analysis.OutlierMinAssets, Origins: cfg.Analysis.Origins, MassClusterAssets: cfg.Analysis.MassCluster}
+	var err error
+	if opt.Format, err = input.ParseFormat(cfg.Input.Format); err != nil {
+		return nil, usageError{err}
+	}
+	if opt.Layout, err = input.ParseTextLayout(cfg.Input.TextFields); err != nil {
+		return nil, usageError{err}
+	}
+	s, f := &opt.Scope, &opt.Filter
+	s.Domains, s.ExcludeDomains = lower(cfg.Scope.Domains), lower(cfg.Scope.ExcludeDomains)
+	s.Classes, s.ExcludeClasses = lower(cfg.Scope.Classes), lower(cfg.Scope.ExcludeClasses)
+	if s.Status, err = statuses(cfg.Scope.Status); err != nil {
+		return nil, err
+	}
+	if s.ExcludeStatus, err = statuses(cfg.Scope.ExcludeStatus); err != nil {
+		return nil, err
+	}
+	if f.MinSeverity, err = model.ParseSeverity(cfg.Filter.MinSeverity); err != nil {
+		return nil, usageError{err}
+	}
+	if f.MinConfidence, err = model.ParseConfidence(cfg.Filter.MinConfidence); err != nil {
+		return nil, usageError{err}
+	}
+	f.MinScore = cfg.Filter.MinScore
+	f.Categories, f.ExcludeCategories = lower(cfg.Filter.Categories), lower(cfg.Filter.ExcludeCategories)
+	f.Tags, f.ExcludeTags = lower(cfg.Filter.Tags), lower(cfg.Filter.ExcludeTags)
+	f.Rules, f.ExcludeRules = cfg.Filter.Rules, cfg.Filter.ExcludeRules
+	if opt.Engine, err = loadEngine(cfg); err != nil {
+		return nil, err
+	}
+	known := map[string]bool{}
+	for _, m := range append(opt.Engine.Rules(), analyze.BuiltinRules()...) {
+		known[m.Category] = true
+	}
+	for _, c := range append(append([]string{}, f.Categories...), f.ExcludeCategories...) {
+		if !known[c] {
+			return nil, usagef("unknown category %q (have %s)", c, strings.Join(sortedKeys(known), ", "))
+		}
+	}
+	return opt, nil
+}
+
+func sortedKeys(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

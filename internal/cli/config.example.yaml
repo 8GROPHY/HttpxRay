@@ -1,0 +1,60 @@
+# HTTPXRay configuration. Use it with: httpxray -config httpxray.yaml scan.jsonl
+# Every setting is optional and shows its default. Command-line flags win.
+version: 1
+
+# Parallel workers. 0 means one per CPU.
+workers: 0
+
+input:
+  format: auto            # auto, jsonl, json, csv or txt
+  # Order of the brackets in httpx text output, if guessing gets it wrong.
+  # Fields: status, location, method, length, type, title, server, ip, cname,
+  # cdn, time, tech, favicon, jarm, lines, words, skip
+  text_fields: ""
+
+# Which records to analyse.
+scope:
+  domains: []             # [example.com, "*.api.example.net"]
+  exclude_domains: []     # [status.example.com]
+  status: []              # ["200", "300-399", "4xx"]
+  exclude_status: []      # ["429"]
+  classes: []             # [live, auth]
+  exclude_classes: []     # [placeholder, waf-challenge]
+
+# Which findings to report.
+filter:
+  min_severity: info      # info, low, medium, high, critical
+  min_confidence: tentative  # tentative, firm, certain
+  min_score: 0            # 0-100
+  categories: []
+  exclude_categories: []
+  tags: []
+  exclude_tags: []
+  rules: []               # rule IDs, globs allowed: ["panel-*"]
+  exclude_rules: []
+
+signatures:
+  builtin: true
+  paths: []               # files or directories, relative to this file
+  disable: []             # rule IDs, globs allowed
+  severity: {}            # {"host-*": info, panel-grafana: high}
+
+# Known results you do not want to see again.
+suppress: []
+#  - rule: panel-grafana
+#    host: metrics.example.com
+#    note: intentionally public
+
+analysis:
+  outliers: true          # unique pages on otherwise uniform domains
+  outlier_min_assets: 20  # smallest domain to look at
+  origins: true           # the same page with and without a CDN or WAF
+  mass_cluster: 50        # this many identical answers lower the score
+
+output:
+  dir: ""                 # write reports here; empty prints a summary only
+  name: httpxray
+  formats: [json, jsonl, csv, txt]
+  max_per_group: 10       # text report only, 0 for all
+  max_groups: 200         # text report only, 0 for all
+  show_secrets: false     # secrets are masked unless this is true

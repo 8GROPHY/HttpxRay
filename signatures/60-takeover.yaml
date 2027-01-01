@@ -1,0 +1,28 @@
+version: 1
+name: takeover
+description: >
+  Names that point at a third-party service which answers "nothing here". Only
+  the httpx evidence is used, so each needs a manual check that the resource can
+  really be claimed.
+defaults:
+  category: takeover
+  severity: high
+  confidence: firm
+  tags: [takeover, dns]
+  next_steps: Confirm the DNS record is still live and that the provider lets a new account claim the name. Claim only if the programme allows it.
+rules:
+  - {id: takeover-github-pages, name: Unclaimed GitHub Pages site, condition: all, match: [{field: cname, suffix: [.github.io]}, {field: title, contains: [site not found]}]}
+  - {id: takeover-heroku, name: Unclaimed Heroku app, condition: all, match: [{field: cname, suffix: [.herokuapp.com, .herokudns.com, .herokuspace.com, .herokussl.com]}, {field: title, equals: [no such app]}]}
+  - {id: takeover-s3, name: S3 bucket does not exist, condition: all, match: [{field: cname, regex: ['\.s3[.-][\w.-]*amazonaws\.com$', '\.s3\.amazonaws\.com$', 's3-website']}, {field: body, contains: [nosuchbucket, the specified bucket does not exist]}]}
+  - {id: takeover-s3-candidate, name: S3 website answers 404, severity: medium, confidence: tentative, description: Without the response body httpx cannot tell a missing bucket from a missing index page. Re-check for NoSuchBucket., condition: all, match: [{field: cname, contains: [s3-website]}, {status: ['404']}], unless: [{field: body, exists: true}]}
+  - {id: takeover-azure-webapp, name: Unclaimed Azure App Service, condition: all, match: [{field: cname, suffix: [.azurewebsites.net, .azurewebsites.windows.net, .cloudapp.net]}, {field: title, regex: ['^404 web site not found', '^microsoft azure web app - error 404']}], unless: [{field: cname, contains: [msha-slice]}]}
+  - {id: takeover-azure-trafficmanager, name: Azure Traffic Manager endpoint answers 404, severity: medium, confidence: tentative, condition: all, match: [{field: cname, suffix: [.trafficmanager.net]}, {field: title, regex: ['^404 web site not found', 'azure container app - unavailable', 'microsoft azure web app - error 404']}]}
+  - {id: takeover-pantheon, name: Unclaimed Pantheon site, condition: all, match: [{field: cname, suffix: [.pantheonsite.io, .pantheon.io, .edge.pantheon.io]}, {field: title, regex: ['404 - unknown site', '^404 error unknown site']}]}
+  - {id: takeover-shopify, name: Unclaimed Shopify store, severity: medium, confidence: tentative, condition: all, match: [{field: cname, equals: [shops.myshopify.com]}, {field: title, regex: ['store (is )?unavailable', 'sorry, this shop is currently unavailable']}], unless: [{field: root, equals: [shopify.com, myshopify.com]}]}
+  - {id: takeover-netlify, name: Netlify site not found, severity: medium, confidence: tentative, condition: all, match: [{field: cname, suffix: [.netlify.app, .netlify.com, .netlifyglobalcdn.com]}, {status: ['404']}, {field: content_length, max: 60}]}
+  - {id: takeover-wpengine, name: WP Engine site not configured, severity: medium, confidence: tentative, condition: all, match: [{field: cname, suffix: [.wpengine.com, .wpenginepowered.com]}, {field: title, regex: ['^site not configured', '^site is not available$']}], unless: [{field: root, equals: [wpengine.com, wpenginepowered.com]}]}
+  - {id: takeover-zendesk, name: Zendesk help centre closed or missing, severity: medium, confidence: tentative, condition: all, match: [{field: cname, suffix: [.zendesk.com]}, {field: title, contains: [help center closed]}]}
+  - {id: takeover-statuspage, name: Statuspage redirects to its home page, severity: medium, confidence: tentative, description: A custom status domain whose page no longer exists is sent to statuspage.io., condition: all, match: [{field: cname, regex: ['\.(stspg-customer\.com|statuspage\.io)$']}, {field: location, regex: ['^https://www\.statuspage\.io']}], unless: [{field: root, equals: [statuspage.io]}]}
+  - {id: takeover-unbounce, name: Unbounce page not found, severity: medium, confidence: tentative, condition: all, match: [{field: cname, suffix: [unbouncepages.com]}, {status: ['404']}], unless: [{field: root, equals: [unbouncepages.com]}]}
+  - {id: takeover-body-fingerprint, name: Unclaimed service fingerprint in body, match: [{field: body, contains: ["there isn't a github pages site here", "no such app", "the specified bucket does not exist", "do you want to register", "fastly error: unknown domain", "the feed has not been found", "the thing you were looking for is no longer here", "project not found", "domain isn't configured", "repository not found"]}], when: [{field: cname, exists: true}, {status: ['4xx,5xx']}]}
+  - {id: takeover-cloudflare-530, name: Cloudflare cannot resolve the origin, severity: low, confidence: tentative, description: 'Status 530 means the origin name or tunnel behind Cloudflare is gone, the origin record may dangle.', match: [{status: ['530']}]}

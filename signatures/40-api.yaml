@@ -1,0 +1,22 @@
+version: 1
+name: api
+description: APIs, their documentation and machine interfaces.
+defaults:
+  category: api
+  severity: low
+  confidence: firm
+  tags: [api]
+  unless:
+    - class: [third-party-tenant, waf-challenge, placeholder, parked, blocked]
+rules:
+  - {id: api-docs, name: API documentation or schema, severity: medium, tags: [documentation], next_steps: 'Read the schema for undocumented, internal or unauthenticated operations.', match: [{field: title, regex: ['^(swagger|openapi|redoc|rapidoc|stoplight)\b', '\bswagger ui\b', '\bapi (documentation|docs|reference|explorer|console)\b', '- redoc$', 'swagger']}, {field: content_type, contains: [openapi]}, {field: tech, prefix: [swagger ui, redoc]}, {field: [path, location_path], regex: ['/(swagger(-ui)?|api-docs|openapi|redoc)([/.?]|$)', '/v\d/api-docs']}]}
+  - {id: api-graphql, name: GraphQL, severity: medium, tags: [graphql], next_steps: Check by hand whether introspection and field suggestions are enabled., match: [{field: title, regex: ['\b(graphi?ql( playground| explorer)?|apollo (server|sandbox)|altair graphql|hasura console)\b']}, {field: tech, prefix: [graphql, apollo, hasura]}, {field: [path, location_path], regex: ['/(graphql|graphiql|playground|v1/graphql)(/|$|\?)']}]}
+  - {id: api-json-root, name: JSON service at the root path, match: [{field: content_type, regex: ['^(application|text)/([\w.-]+\+)?json']}], when: [{class: [live]}]}
+  - {id: api-json-denied, name: API that rejects anonymous requests, severity: info, tags: [restricted], match: [{field: content_type, regex: ['^(application|text)/([\w.-]+\+)?json']}], when: [{status: ['401,403,405']}]}
+  - {id: api-xml-root, name: XML service at the root path, severity: info, tags: [xml], match: [{field: content_type, prefix: [application/xml, text/xml, application/soap]}], when: [{class: [live]}]}
+  - {id: api-soap, name: SOAP or WSDL service, severity: medium, tags: [soap, xml, legacy], match: [{field: [path, location_path], regex: ['[?&]wsdl\b', '\.(asmx|svc)(\?|/|$)']}, {field: title, regex: ['\bweb service\b.*$', '^axis2?\b', 'available soap services']}]}
+  - {id: api-grpc, name: gRPC endpoint, severity: medium, tags: [grpc], match: [{field: content_type, prefix: [application/grpc]}]}
+  - {id: api-websocket, name: WebSocket or event stream, severity: low, tags: [websocket], match: [{field: content_type, equals: [text/event-stream]}, {status: ['426']}]}
+  - {id: api-gateway, name: API gateway, severity: info, tags: [gateway], match: [{field: webserver, prefix: [kong, apisix, tyk, watson-gateway, krakend]}, {field: tech, prefix: [kong, apache apisix, ibm datapower, amazon api gateway, apigee, mulesoft]}, {field: title, regex: ['^api connect', 'api gateway$']}]}
+  - {id: api-method-not-allowed, name: Endpoint refuses GET, severity: low, tags: [endpoint], description: 'A handler exists, it expects another method.', match: [{status: ['405']}]}
+  - {id: api-validation-error, name: Endpoint reports missing input, severity: low, tags: [endpoint], description: The service parsed the request and rejected its parameters., match: [{status: ['422']}, {field: content_type, equals: [application/problem+json, application/vnd.goa.error]}]}

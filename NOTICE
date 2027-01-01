@@ -1,0 +1,10 @@
+HTTPXRay includes third-party material:
+
+- internal/publicsuffix is golang.org/x/net/publicsuffix, modified to remove its
+  net/http dependency. Copyright The Go Authors, BSD 3-Clause licence; see
+  internal/publicsuffix/LICENSE. Its data comes from the Public Suffix List
+  (https://publicsuffix.org/), Mozilla Public License 2.0.
+- go.yaml.in/yaml/v3, MIT and Apache 2.0 licences.
+
+HTTPXRay reads the output of ProjectDiscovery's httpx. It is an independent
+project and is not affiliated with ProjectDiscovery.

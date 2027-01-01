@@ -1,0 +1,5 @@
+{"url":"https://old-format.example.com:8443","host":"192.0.2.77","status-code":200,"content-length":"5120","content-type":"text/html","title":"Apache Tomcat/9.0.50","webserver":"Apache-Coyote/1.1","technologies":["Java"],"port":8443,"response-time":"81ms","cname":"lb.example.net"}
+{"url":"https://old-format2.example.com","host":"192.0.2.78","status-code":403,"title":"403 Forbidden","port":"443"}
+{"url":"https://broken.example.com","status_co
+not json at all
+{"title":"no url here"}

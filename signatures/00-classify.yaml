@@ -1,0 +1,60 @@
+version: 1
+name: classify
+description: >
+  Response classes. These rules label what kind of answer a host gave, so that
+  other rules, scoring and filters can tell a real application from a block
+  page or a parking page. The first match wins; a record that matches none gets
+  a class from its status code.
+rules:
+  - id: class-waf-challenge
+    class: waf-challenge
+    match:
+      - field: title
+        equals: ["Just a moment...", "Attention Required! | Cloudflare", "Pardon Our Interruption", "Security Check", "DDoS-Guard", "Human Verification"]
+      - field: title
+        prefix: ["Cloudflare: WAF", "Access to this page has been denied", "Security Check -", "Please verify you are"]
+      - field: header
+        prefix: ["cf-mitigated: challenge"]
+  - id: class-blocked
+    class: blocked
+    match:
+      - field: title
+        equals: ["Request Rejected", "Access Denied", "Blocked", "The request is blocked", "Web Page Blocked", "Access is denied.", "Access restricted", "Error ・ Cloudflare Access"]
+      - field: title
+        regex: ["^(access|request|page|site) (denied|blocked|rejected)\\b", "^blocked\\b"]
+  - id: class-placeholder
+    class: placeholder
+    description: The name resolves to a platform, but no site is configured behind it.
+    match:
+      - field: title
+        equals: ["Site is not available", "Store unavailable", "This store is unavailable", "Site Not Configured | 404 Not Found", "404 - Unknown site", "No such app", "Site not found · GitHub Pages", "Site Not Found", "Web Site Not Found", "404 Web Site not found", "Microsoft Azure Web App - Error 404", "Azure Container App - Unavailable", "Web App - Unavailable", "404: NOT_FOUND", "There isn't a GitHub Pages site here.", "ERROR: The request could not be satisfied", "404 - Site Not Found"]
+  - id: class-parked
+    class: parked
+    match:
+      - field: title
+        contains: ["domain is for sale", "parking page", "parked domain", "domain registered at", "buy this domain", "domain parking", "this domain is parked"]
+  - id: class-maintenance
+    class: maintenance
+    match:
+      - field: title
+        regex: ["\\b(under|site|scheduled|down for) maintenance\\b", "^maintenance( page| mode)?$", "^coming soon\\b", "unavailable for maintenance"]
+  - id: class-third-party-tenant
+    class: third-party-tenant
+    description: >
+      A customer page on a hosted product (status pages, job boards). Its title
+      names the customer's product, so product signatures would misfire.
+    match:
+      - field: tech
+        equals: ["Atlassian Statuspage", "Personio"]
+      - field: webserver
+        equals: ["AtlassianEdge"]
+    when:
+      - status: ["200-299"]
+  - id: class-soft-404
+    class: not-found
+    description: Answers 200 but the page says it does not exist.
+    match:
+      - field: title
+        regex: ["^(error )?404\\b", "^(page|file|site) not found\\b", "\\b404\\b.{0,12}\\bnot found\\b", "^not found$"]
+    when:
+      - status: ["200-299"]

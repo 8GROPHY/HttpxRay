@@ -1,0 +1,26 @@
+version: 1
+name: environments
+description: What hostnames say about purpose. These read only the labels left of the registrable domain.
+defaults:
+  category: hostname
+  severity: info
+  confidence: tentative
+  unless:
+    - class: [third-party-tenant, placeholder, parked]
+rules:
+  - {id: host-nonprod, name: Non-production host, category: non-production, severity: low, tags: [non-production], description: 'Development and test systems tend to have weaker controls, debug output and old builds.', match: [{field: subdomain, word: [dev, develop, development, test, testing, tst, qa, uat, sit, staging, stage, stg, nonprod, non-prod, preprod, pre-prod, prelive, sandbox, sbx, demo, beta, alpha, preview, int, integration, lab, poc, perf, loadtest, canary, nightly, rc, acc, np, cqa, feature, ephemeral], regex: ['(^|[.-])(dev|test|qa|uat|stg|stage)\d{1,3}([.-]|$)']}]}
+  - {id: host-internal, name: Internal naming, category: internal-naming, severity: low, tags: [internal], match: [{field: subdomain, word: [internal, intranet, corp, corporate, private, priv, intra, inside, staff, employee, employees, backoffice, local, lan]}]}
+  - {id: host-admin, name: Admin hostname, severity: low, tags: [admin], match: [{field: subdomain, word: [admin, administrator, adm, root, superadmin, sysadmin, manage, management, console, controlpanel, cpanel, whm, backstage, webadmin]}]}
+  - {id: host-auth, name: Identity hostname, tags: [identity], match: [{field: subdomain, word: [sso, auth, login, signin, idp, iam, oauth, oidc, saml, adfs, sts, accounts, identity, okta, keycloak, ldap, mfa]}], unless: [{field: subdomain, word: [mta-sts]}]}
+  - {id: host-api, name: API hostname, tags: [api], match: [{field: subdomain, word: [api, apis, rest, graphql, gql, grpc, gateway, apigw, ws, webhook, webhooks, rpc, mcp], regex: ['(^|[.-])api\d{1,2}([.-]|$)']}]}
+  - {id: host-vpn, name: Remote access hostname, severity: low, tags: [vpn], match: [{field: subdomain, word: [vpn, sslvpn, remote, citrix, rdp, rdweb, rds, globalprotect, anyconnect, bastion, jump, jumpbox, vdi, horizon]}]}
+  - {id: host-devops, name: Developer tooling hostname, severity: low, tags: [ci-cd], match: [{field: subdomain, word: [jenkins, gitlab, git, github, bitbucket, ci, cd, cicd, build, argocd, argo, nexus, artifactory, registry, docker, sonar, sonarqube, harbor, atlantis, terraform, ansible, airflow, jira, confluence, k8s, kubernetes, rancher, teamcity, spinnaker, drone]}]}
+  - {id: host-monitoring, name: Monitoring hostname, severity: low, tags: [monitoring], match: [{field: subdomain, word: [grafana, prometheus, alertmanager, kibana, elastic, elasticsearch, splunk, graylog, loki, thanos, zabbix, nagios, netdata, jaeger, zipkin, sentry, logs, logging, metrics, nessus]}]}
+  - {id: host-data, name: Data store hostname, severity: low, tags: [database], match: [{field: subdomain, word: [db, database, sql, mysql, mssql, postgres, pgsql, pgweb, pgadmin, phpmyadmin, mongo, mongodb, redis, oracle, kafka, rabbitmq, solr, warehouse, dwh, etl, backup, backups, bak]}]}
+  - {id: host-files, name: File transfer hostname, severity: low, tags: [file-transfer], match: [{field: subdomain, word: [ftp, sftp, moveit, mft, files, fileshare, upload, uploads, transfer, share, webdisk, webdav, nas]}]}
+  - {id: host-mail, name: Mail hostname, tags: [mail], match: [{field: subdomain, word: [mail, webmail, owa, exchange, smtp, imap, mx, outlook]}]}
+  - {id: host-legacy, name: Legacy hostname, category: legacy, severity: low, tags: [legacy, forgotten], match: [{field: subdomain, word: [old, legacy, deprecated, archive, retired, obsolete, decom, bak, temp, tmp, v1, www-old, old-www]}]}
+  - {id: host-origin, name: Origin or bypass naming, category: origin, severity: low, tags: [origin, waf-bypass], description: The name suggests a back end that normally sits behind a CDN., match: [{field: subdomain, word: [origin, origins, origin-www, direct, backend, upstream, noproxy, nocdn, bypass]}]}
+  - {id: host-payment, name: Payment or financial hostname, severity: low, tags: [payment, sensitive], match: [{field: subdomain, word: [pay, payment, payments, billing, invoice, invoices, checkout, wallet, payroll, finance, treasury, refund, refunds]}]}
+  - {id: host-personal-data, name: Hostname suggests personal data, severity: low, tags: [pii, sensitive], match: [{field: subdomain, word: [hr, customer, customers, crm, patient, patients, medical, health, claims, kyc, pii, gdpr, citizen, student, students]}]}
+  - {id: host-ai, name: AI hostname, tags: [ai], match: [{field: subdomain, word: [ai, llm, chatbot, copilot, ollama, mlflow, jupyter, notebook, genai, rag, inference]}]}

@@ -1,0 +1,72 @@
+# Example signature file. Load it with:
+#   httpxray -signatures examples/signatures/custom.yaml scan.jsonl
+# The format is described in docs/signatures.md.
+version: 1
+name: my-rules
+description: Rules for one bug bounty programme.
+
+# Used by every rule below that does not set its own value.
+defaults:
+  category: custom
+  severity: medium
+  tags: [programme-x]
+
+rules:
+  # Any one matcher is enough (condition: any is the default).
+  - id: custom-internal-tool
+    name: Internal order tool
+    description: The order back end used by support staff.
+    next_steps: Check whether it is reachable without SSO.
+    match:
+      - field: title
+        contains: [Order Backoffice]
+      - field: [path, location_path]
+        regex: ['^/orders/admin(/|$)']
+
+  # All matchers must hold, only on answers that show content.
+  - id: custom-old-api
+    name: Old API generation still live
+    severity: high
+    condition: all
+    match:
+      - field: subdomain
+        word: [api]
+      - field: path
+        prefix: [/v1/]
+    when:
+      - class: [live, auth]
+    unless:
+      - field: host
+        equals: [api.example.com]
+
+  # A version range. "8" alone is too vague to match "<8.1".
+  - id: custom-old-widget
+    name: Widget server before 4.2
+    match:
+      - version: {product: [WidgetServer], range: '<4.2'}
+
+  # A secret. Reports mask the match unless -show-secrets is given.
+  - id: custom-token
+    name: Programme X token
+    severity: critical
+    redact: true
+    match:
+      - field: [body, header, location]
+        regex: ['\bpx_[0-9a-f]{32}\b']
+
+  # The same ID as a built-in rule replaces that rule.
+  - id: host-legacy
+    name: Legacy hostname
+    category: legacy
+    severity: medium
+    confidence: tentative
+    tags: [legacy]
+    match:
+      - field: subdomain
+        word: [old, legacy, classic]
+
+correlations:
+  - id: custom-tool-nonprod
+    name: Order tool on a test system
+    severity: high
+    all: ['rule:custom-internal-tool', 'tag:non-production']
