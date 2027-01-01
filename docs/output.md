@@ -123,6 +123,28 @@ prints the first page of every list.
 - **Without the inventory.** `-no-fingerprints` lists only the technologies that httpx named and
   leaves out services. It saves time and memory.
 
+## URL lists
+
+`-results results` writes plain lists to one folder, one URL per line, sorted and without
+duplicates:
+
+| File | Content |
+| --- | --- |
+| `<technology>-urls.txt` | URLs that run one technology, such as `php-urls.txt` or `apache-http-server-urls.txt` |
+| `<category>-urls.txt` | URLs with a finding in one [category](features.md#finding-categories), such as `exposed-panel-urls.txt` or `takeover-urls.txt` |
+| `other-technologies-urls.txt` | Only when needed: names outside the catalogue after the first 1,000, and names without Latin letters or digits |
+| `_index.json` | Every list with its name, kind and number of URLs |
+
+- A file exists only if the scan has something to put in it.
+- Technologies come from every URL in scope. Finding categories follow the filters.
+- Technologies whose names give the same file name share the file. One named like a finding
+  category gets `-technology` added, as in `api-technology-urls.txt`.
+- Technologies that only httpx's CPE guess names are left out. They are in the
+  [inventory](#technology-inventory) under `unconfirmed`.
+- If a secret was found on a URL, its query string is masked unless `-show-secrets` is given.
+- A new run replaces the lists named in `_index.json` and nothing else. If a file of yours
+  has the name of a list, HTTPXRay stops before it writes or deletes anything there.
+
 ## Technology inventory
 
 Written to `fingerprints` below the output directory. It covers every asset in scope,

@@ -93,6 +93,9 @@ func indicators(r *analyze.Result, kind string) []indicator {
 	return out
 }
 
+// unnamed is the slug of a name without Latin letters or digits.
+const unnamed = "unnamed"
+
 // slug makes a file name that is safe on every system.
 func slug(s string) string {
 	var b strings.Builder
@@ -119,7 +122,7 @@ func slug(s string) string {
 	out := b.String()
 	switch {
 	case out == "":
-		return "unnamed"
+		return unnamed
 	case out == "con", out == "prn", out == "aux", out == "nul",
 		len(out) == 4 && (out[:3] == "com" || out[:3] == "lpt") && out[3] >= '0' && out[3] <= '9':
 		return out + "-tech" // names Windows reserves
@@ -207,7 +210,7 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 	if v == nil {
 		return 0, errors.New("the result has no technology inventory")
 	}
-	if err := clearOldRun(dir); err != nil {
+	if err := clearOldRun(dir, manifestName); err != nil {
 		return 0, err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -218,10 +221,6 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 	vulns, exposures := indicators(r, kindVulnerability), indicators(r, kindExposure)
 	m.Vulns, m.Exposures = indicatorsJSON(vulns, opt), indicatorsJSON(exposures, opt)
 
-	type job struct {
-		path  string
-		write func(w *bufio.Writer) error
-	}
 	jobs := []job{
 		{"report.txt", func(w *bufio.Writer) error { return writeFingerprintText(w, r, &m, vulns, exposures, opt) }},
 		{"assets.csv", func(w *bufio.Writer) error { return writeInventoryCSV(w, v, opt) }},
@@ -244,6 +243,17 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 		return 0, err
 	}
 
+	return len(m.Files), writeJobs(dir, jobs)
+}
+
+// job is a file to write.
+type job struct {
+	path  string // with forward slashes, relative to the directory
+	write func(w *bufio.Writer) error
+}
+
+// writeJobs writes files in parallel and returns the first error.
+func writeJobs(dir string, jobs []job) (err error) {
 	queue := make(chan job)
 	errs := make(chan error)
 	const writers = 4
@@ -267,7 +277,7 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 			err = e
 		}
 	}
-	return len(m.Files), err
+	return err
 }
 
 // FingerprintFormats lists the formats WriteFingerprint supports.
@@ -348,29 +358,41 @@ func createFile(path string, write func(w *bufio.Writer) error) error {
 	return err
 }
 
-// clearOldRun deletes the files an earlier run listed in its manifest, and the
-// directories that leaves empty.
-func clearOldRun(dir string) error {
-	data, err := os.ReadFile(filepath.Join(dir, manifestName))
+// oldRun returns the files an earlier run listed in its manifest.
+func oldRun(dir, manifest string) ([]string, error) {
+	name := filepath.Join(dir, manifest)
+	data, err := os.ReadFile(name)
 	if errors.Is(err, os.ErrNotExist) {
-		return nil
+		return nil, nil
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var old struct {
 		Tool  string   `json:"tool"`
 		Files []string `json:"files"`
 	}
 	if err := json.Unmarshal(data, &old); err != nil || old.Tool != "httpxray" {
-		return fmt.Errorf("%s was not written by httpxray; choose another directory", filepath.Join(dir, manifestName))
+		return nil, fmt.Errorf("%s was not written by httpxray; choose another directory", name)
+	}
+	for _, f := range old.Files {
+		if !filepath.IsLocal(filepath.FromSlash(f)) {
+			return nil, fmt.Errorf("%s lists %q, which is outside its directory", name, f)
+		}
+	}
+	return old.Files, nil
+}
+
+// clearOldRun deletes the files of an earlier run and the directories that
+// leaves empty.
+func clearOldRun(dir, manifest string) error {
+	files, err := oldRun(dir, manifest)
+	if err != nil {
+		return err
 	}
 	parents := map[string]bool{}
-	for _, f := range old.Files {
+	for _, f := range files {
 		p := filepath.FromSlash(f)
-		if !filepath.IsLocal(p) {
-			return fmt.Errorf("%s lists %q, which is outside its directory", filepath.Join(dir, manifestName), f)
-		}
 		if err := os.Remove(filepath.Join(dir, p)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}

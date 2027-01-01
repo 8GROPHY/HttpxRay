@@ -51,6 +51,8 @@ the program is built without Go's networking packages, and
 - Technology inventory: six fingerprint modules sort everything a scan reveals into
   one file per technology, with versions, web servers, ports, and separate lists of
   vulnerability and data exposure indicators.
+- Plain URL lists for your other tools: `-results` writes `php-urls.txt`, `jenkins-urls.txt`,
+  `takeover-urls.txt` and so on, one file per technology and finding category.
 - Your own rules, with regex, word, version-range, status and numeric matchers.
 - Recognises what kind of answer a host gave (real page, WAF challenge, parked,
   placeholder, soft 404) and lets that shape rules and scores.
@@ -102,6 +104,9 @@ httpxray -o report scan.jsonl
 
 # Write only the HTML report
 httpxray -oT report.html scan.jsonl
+
+# One list of URLs per technology and finding category
+httpxray -results results scan.jsonl
 
 # Next week: what is new since the last scan?
 httpxray -baseline scan.jsonl -only-new new-scan.jsonl
@@ -212,6 +217,25 @@ fingerprints/
 [Fingerprinting](docs/fingerprinting.md) explains the modules and how to add your own
 technologies and ports.
 
+## URL lists
+
+```sh
+httpxray -results results scan.jsonl
+```
+
+```text
+results/
+  php-urls.txt              one file per technology
+  java-urls.txt
+  jenkins-urls.txt
+  exposed-panel-urls.txt    one file per finding category
+  takeover-urls.txt
+  _index.json               what each file holds, with counts
+```
+
+Each file holds one URL per line, without duplicates, ready for other tools. Files appear
+only for what the scan contains. [Details](docs/output.md#url-lists)
+
 ## Commands
 
 | Command | Purpose |
@@ -250,6 +274,7 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | --- | --- |
 | `-o DIRECTORY` | Write reports to this directory. |
 | `-oT FILE` | Write an HTML report with statistics and charts to this file, e.g. report.html. |
+| `-results DIRECTORY` | Write one list of URLs per technology and finding category to this directory, e.g. results. |
 | `-name NAME` | Base name of the report files (default httpxray). |
 | `-format FORMATS` | Report formats for `-o`: json,jsonl,csv,txt,md,html (default all). |
 | `-stdout FORMAT` | Print one report format instead of the text summary; also urls. |
@@ -301,7 +326,7 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | `-fingerprint` | Only fingerprint the files: print the technology report, or write it with `-o`. |
 | `-fingerprint-modules MODULES` | Fingerprint modules to run: tech,server,rules,network,wordpress,cpe (default all). |
 | `-fingerprint-files FILES` | Add technology catalogue files or directories. |
-| `-no-fingerprints` | Leave the technology inventory out of `-o` and `-oT`. |
+| `-no-fingerprints` | Leave the technology inventory out of `-o`, `-oT` and `-results`. |
 
 **Signatures and analysis**
 

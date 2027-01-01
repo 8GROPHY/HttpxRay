@@ -36,6 +36,13 @@ httpxray -fingerprint -o report scan.jsonl
 cat report/fingerprints/technologies/devops-monitoring/jenkins.txt
 ```
 
+For the plain URLs, without status and title:
+
+```sh
+httpxray -results results scan.jsonl
+cat results/jenkins-urls.txt
+```
+
 `report/fingerprints/assets.csv` answers combined questions in a spreadsheet.
 
 ## Takeover candidates

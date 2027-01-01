@@ -186,6 +186,19 @@ httpxray -oT report.html testdata/sample.jsonl
 httpxray -o report -oT report/summary.html testdata/sample.jsonl
 ```
 
+### `-results`
+
+`-results DIR` writes [lists of URLs](output.md#url-lists) to one directory, one file per
+detected technology and per finding category, such as `php-urls.txt` and
+`takeover-urls.txt`. It works alone or together with `-o`, `-oT` and `-fingerprint`.
+Filters apply to the finding categories and not to the technologies. A new run replaces the
+lists of the last one and leaves your own files alone. [`output.results`]
+
+```sh
+httpxray -results results testdata/sample.jsonl
+httpxray -results results -min-severity medium testdata/sample.jsonl
+```
+
 ### `-name`
 
 Base name of the report files, `httpxray` by default. Use it to keep several reports
@@ -492,7 +505,8 @@ httpxray -fingerprint -fingerprint-files examples/fingerprints/custom.yaml testd
 
 ### `-no-fingerprints`
 
-Leaves the technology inventory out of `-o` and `-oT`. Runs faster and needs less memory. It
+Leaves the technology inventory out of `-o` and `-oT`, and the technologies out
+of `-results`. Runs faster and needs less memory. It
 cannot be combined with `-fingerprint`. [`fingerprint.enabled`]
 
 ```sh

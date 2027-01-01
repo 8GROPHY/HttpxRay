@@ -2,6 +2,8 @@
 
 ## 1.1.0
 
+- `-results results` writes plain lists of URLs to one folder, a file per technology and per
+  finding category: `php-urls.txt`, `jenkins-urls.txt`, `takeover-urls.txt`.
 - New interface for the HTML report, which now holds every URL of the scan instead of the best
   scores only. The data is compressed inside the file.
 - Every number and name leads to its results: from a chart to a finding, technology, web server,

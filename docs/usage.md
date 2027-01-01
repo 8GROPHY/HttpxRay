@@ -67,6 +67,8 @@ written to the directory and a short summary is printed. `-stdout FORMAT` prints
 one report instead of the summary. Progress and timing go to standard error.
 Files are replaced atomically.
 
+`-results DIR` writes one plain list of URLs per technology and finding category.
+
 `-max-per-group` and `-max-groups` shorten the text report only.
 
 `-o` also writes a technology inventory to `DIR/fingerprints`. `-no-fingerprints`

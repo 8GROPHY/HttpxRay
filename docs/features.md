@@ -112,6 +112,11 @@ Six modules turn the scan into one file per technology and port, with versions,
 statistics and lists of vulnerability and data exposure indicators. See
 [fingerprinting](fingerprinting.md).
 
+## URL lists
+
+`-results` writes one plain list of URLs per technology and finding category to a single
+folder, to open quickly or to pass to another tool. See [URL lists](output.md#url-lists).
+
 ## Reports
 
 An [HTML report](output.md#html) with statistics and charts, a text report to read, a

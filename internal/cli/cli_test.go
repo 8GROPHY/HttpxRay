@@ -205,3 +205,27 @@ func TestHTMLReport(t *testing.T) {
 		t.Errorf("code %d %s", code, e)
 	}
 }
+
+func TestResultsFlag(t *testing.T) {
+	sample := filepath.Join(data, "sample.jsonl")
+	dir := filepath.Join(t.TempDir(), "new", "results")
+	if code, _, e := exec(t, "", "-results", dir, sample); code != 0 || !strings.Contains(e, "URL lists") {
+		t.Fatalf("code %d: %s", code, e)
+	}
+	php := filepath.Join(dir, "php-urls.txt")
+	for _, f := range []string{php, filepath.Join(dir, "jenkins-urls.txt"), filepath.Join(dir, "takeover-urls.txt")} {
+		if st, err := os.Stat(f); err != nil || st.Size() == 0 {
+			t.Errorf("%s: %v", f, err)
+		}
+	}
+	// A list may be the input of another run, but that run must not delete it.
+	if code, _, _ := exec(t, "", "-q", "-results", dir, php); code != 2 {
+		t.Errorf("replacing the input: code %d, want 2", code)
+	}
+	if code, _, e := exec(t, "", "-q", "-results", dir, "-no-fingerprints", sample); code != 0 {
+		t.Error(e)
+	}
+	if _, err := os.Stat(php); err == nil {
+		t.Error("-no-fingerprints still lists technologies")
+	}
+}

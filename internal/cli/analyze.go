@@ -73,6 +73,7 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.BoolVar(&fpOnly, "fingerprint", false, "only fingerprint the files: print the technology report, or write it with -o")
 	fs.StringVar(&cfg.Output.Dir, "o", cfg.Output.Dir, "write reports to this `directory`")
 	fs.StringVar(&cfg.Output.HTML, "oT", cfg.Output.HTML, "write an HTML report with statistics and charts to this `file`, e.g. report.html")
+	fs.StringVar(&cfg.Output.Results, "results", cfg.Output.Results, "write one list of URLs per technology and finding category to this `directory`, e.g. results")
 	fs.StringVar(&cfg.Output.Name, "name", cfg.Output.Name, "base `name` of the report files")
 	list(&cfg.Output.Formats, "format", "report `formats` for -o: json,jsonl,csv,txt,md,html (default all)")
 	fs.StringVar(&stdout, "stdout", "", "print one report `format` instead of the text summary; also urls")
@@ -114,7 +115,7 @@ func (a *app) analyze(args []string) (int, error) {
 	fs.BoolVar(&noBuiltin, "no-builtin", !cfg.Signatures.Builtin, "do not load the built-in signatures")
 	fs.BoolVar(&noOutliers, "no-outliers", !cfg.Analysis.Outliers, "skip the outlier analysis")
 	fs.BoolVar(&noOrigins, "no-origins", !cfg.Analysis.Origins, "skip the exposed-origin analysis")
-	fs.BoolVar(&noFP, "no-fingerprints", !cfg.Fingerprint.Enabled, "leave the technology inventory out of -o and -oT")
+	fs.BoolVar(&noFP, "no-fingerprints", !cfg.Fingerprint.Enabled, "leave the technology inventory out of -o, -oT and -results")
 	list(&cfg.Fingerprint.Modules, "fingerprint-modules", "fingerprint `modules` to run: tech,server,rules,network,wordpress,cpe (default all)")
 	list(&cfg.Fingerprint.Paths, "fingerprint-files", "add technology catalogue `files` or directories")
 	fs.Usage = func() {
@@ -162,7 +163,7 @@ func (a *app) analyze(args []string) (int, error) {
 	html := cfg.Output.HTML != "" || stdout == "html"
 	opt.Targets = html || (cfg.Output.Dir != "" && contains(cfg.Output.Formats, "html"))
 	opt.Everything = opt.Targets
-	if (cfg.Output.Dir != "" || html || fpOnly) && !noFP {
+	if (cfg.Output.Dir != "" || cfg.Output.Results != "" || html || fpOnly) && !noFP {
 		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
 			return 0, err
 		}
@@ -272,7 +273,14 @@ func (a *app) analyze(args []string) (int, error) {
 		}
 		written = append(written, cfg.Output.HTML)
 	}
-	brief := cfg.Output.Dir != "" || cfg.Output.HTML != ""
+	if dir := cfg.Output.Results; dir != "" {
+		n, err := report.WriteResults(dir, res, ropt)
+		if err != nil {
+			return 0, err
+		}
+		written = append(written, fmt.Sprintf("%s (%s URL lists)", dir, report.Number(n)))
+	}
+	brief := cfg.Output.Dir != "" || cfg.Output.HTML != "" || cfg.Output.Results != ""
 	switch {
 	case fpOnly && (stdout != "" || !quiet):
 		format := stdout
@@ -331,6 +339,18 @@ func protectInputs(cfg *config.Config, inputs []string) error {
 		for _, in := range inputs {
 			if from, err := os.Stat(in); err == nil && os.SameFile(from, to) {
 				return usagef("the report %s would overwrite the input file %s; choose another -o or -name", o, in)
+			}
+		}
+	}
+	// Lists of an earlier run are replaced, also those this run does not write.
+	if dir := cfg.Output.Results; dir != "" {
+		to, err := os.Stat(dir)
+		if err != nil {
+			return nil
+		}
+		for _, in := range inputs {
+			if from, err := os.Stat(filepath.Dir(in)); in != "-" && err == nil && os.SameFile(from, to) && report.IsResultsFile(filepath.Base(in)) {
+				return usagef("-results %s would replace the input file %s; choose another directory", dir, in)
 			}
 		}
 	}
