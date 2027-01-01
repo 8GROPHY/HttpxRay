@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0
+
+- `-fingerprint` fingerprints httpx output files on their own: it prints the technology
+  report, writes only the inventory with `-o`, or prints JSON or CSV with `-stdout`.
+- `httpxray help COMMAND`, help for every command, and flags grouped by purpose.
+- Documentation: a reference for every flag, and guides to features, fingerprinting and
+  workflows. Tests run every example in the reference.
+- Logo, banner and colours.
+
 ## 0.2.0
 
 - Technology inventory: six fingerprint modules, a catalogue of more than 1,000

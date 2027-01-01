@@ -68,6 +68,9 @@ the parts that are unknown. To get only the URLs:
 cut -d' ' -f1 report/fingerprints/technologies/web-servers/nginx.txt
 ```
 
+`httpxray -fingerprint -stdout json` and `-stdout csv` print `fingerprints.json` and
+`assets.csv` without writing files; the JSON then has no `file` keys.
+
 **Modules.** `tech` reads httpx's technology list, `server` takes the server header
 apart, `rules` applies the catalogue's matchers and the product signatures, `network`
 names the CDN or cloud, `wordpress` lists plugins and themes, and `cpe` reads CPEs.

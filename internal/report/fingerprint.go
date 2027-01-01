@@ -159,7 +159,7 @@ type portJSON struct {
 	Important bool   `json:"important"`
 	Assets    int    `json:"assets"`
 	Hosts     int    `json:"hosts"`
-	File      string `json:"file"`
+	File      string `json:"file,omitempty"`
 }
 
 type indicatorJSON struct {
@@ -196,7 +196,7 @@ type manifest struct {
 	Techs      []techJSON      `json:"technologies"`
 	Vulns      []indicatorJSON `json:"vulnerability_indicators"`
 	Exposures  []indicatorJSON `json:"data_exposure_indicators"`
-	Files      []string        `json:"files"`
+	Files      []string        `json:"files,omitempty"`
 }
 
 // WriteFingerprints writes the technology inventory to dir and returns how
@@ -214,16 +214,7 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 		return 0, err
 	}
 
-	m := manifest{Tool: "httpxray", Version: opt.ToolVersion, Schema: SchemaVersion, Generated: opt.Generated.UTC().Format(time.RFC3339),
-		Assets: len(v.Assets), Hosts: v.Hosts, IPs: v.IPs, Versioned: v.Versioned,
-		Ports: []portJSON{}, Categories: []categoryJSON{}, Techs: []techJSON{}}
-	lists := planTechs(v, &m)
-	for _, p := range v.Ports {
-		info, _ := v.Catalogue.Port(p.Port)
-		name := "ports/" + slug(p.Port) + "-" + slug(p.Scheme) + ".txt"
-		m.Ports = append(m.Ports, portJSON{p.Port, p.Scheme, info.Service, info.Note, info.Important, len(p.Assets), p.Hosts, name})
-		lists = append(lists, techFile{path: name, assets: p.Assets})
-	}
+	m, lists := plan(v, opt)
 	vulns, exposures := indicators(r, kindVulnerability), indicators(r, kindExposure)
 	m.Vulns, m.Exposures = indicatorsJSON(vulns, opt), indicatorsJSON(exposures, opt)
 
@@ -247,10 +238,7 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 	// The manifest goes first: if the run is interrupted, the next one still
 	// knows what to clean up.
 	err := createFile(filepath.Join(dir, manifestName), func(w *bufio.Writer) error {
-		e := json.NewEncoder(w)
-		e.SetEscapeHTML(false)
-		e.SetIndent("", "  ")
-		return e.Encode(&m)
+		return encodeManifest(w, &m)
 	})
 	if err != nil {
 		return 0, err
@@ -280,6 +268,66 @@ func WriteFingerprints(dir string, r *analyze.Result, opt Options) (int, error) 
 		}
 	}
 	return len(m.Files), err
+}
+
+// FingerprintFormats lists the formats WriteFingerprint supports.
+var FingerprintFormats = []string{"txt", "json", "csv"}
+
+// WriteFingerprint writes one technology report to w, without the files that
+// WriteFingerprints adds: the text report, the counts as JSON, or the assets as
+// CSV.
+func WriteFingerprint(w io.Writer, format string, r *analyze.Result, opt Options) error {
+	v := r.Inventory
+	if v == nil {
+		return errors.New("the result has no technology inventory")
+	}
+	bw := bufio.NewWriterSize(w, 64<<10)
+	m, _ := plan(v, opt)
+	vulns, exposures := indicators(r, kindVulnerability), indicators(r, kindExposure)
+	var err error
+	switch format {
+	case "txt":
+		err = writeFingerprintText(bw, r, &m, vulns, exposures, opt)
+	case "csv":
+		err = writeInventoryCSV(bw, v, opt)
+	case "json":
+		m.Vulns, m.Exposures = indicatorsJSON(vulns, opt), indicatorsJSON(exposures, opt)
+		for i := range m.Ports {
+			m.Ports[i].File = ""
+		}
+		for i := range m.Techs {
+			m.Techs[i].File, m.Techs[i].WeakFile = "", ""
+		}
+		err = encodeManifest(bw, &m)
+	default:
+		err = fmt.Errorf("unknown technology report format %q (want %s)", format, strings.Join(FingerprintFormats, ", "))
+	}
+	if err != nil {
+		return err
+	}
+	return bw.Flush()
+}
+
+func encodeManifest(w io.Writer, m *manifest) error {
+	e := json.NewEncoder(w)
+	e.SetEscapeHTML(false)
+	e.SetIndent("", "  ")
+	return e.Encode(m)
+}
+
+// plan counts everything and decides which file each list goes to.
+func plan(v *analyze.Inventory, opt Options) (manifest, []techFile) {
+	m := manifest{Tool: "httpxray", Version: opt.ToolVersion, Schema: SchemaVersion, Generated: opt.Generated.UTC().Format(time.RFC3339),
+		Assets: len(v.Assets), Hosts: v.Hosts, IPs: v.IPs, Versioned: v.Versioned,
+		Ports: []portJSON{}, Categories: []categoryJSON{}, Techs: []techJSON{}}
+	lists := planTechs(v, &m)
+	for _, p := range v.Ports {
+		info, _ := v.Catalogue.Port(p.Port)
+		name := "ports/" + slug(p.Port) + "-" + slug(p.Scheme) + ".txt"
+		m.Ports = append(m.Ports, portJSON{p.Port, p.Scheme, info.Service, info.Note, info.Important, len(p.Assets), p.Hosts, name})
+		lists = append(lists, techFile{path: name, assets: p.Assets})
+	}
+	return m, lists
 }
 
 func createFile(path string, write func(w *bufio.Writer) error) error {
@@ -525,7 +573,8 @@ var commonCategories = map[string]bool{"javascript-libraries": true, "ui-framewo
 
 func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns, exposures []indicator, opt Options) error {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
-	title := func(t string) { p("\n%s\n%s", t, strings.Repeat("-", len(t))) }
+	title := func(t string) { p("\n%s\n%s", paint(opt.Color, "bold", t), strings.Repeat("-", len(t))) }
+	onDisk := len(m.Files) > 0
 	s := &r.Summary
 
 	p("HTTPXRay fingerprint report %s", opt.Generated.Format("2006-01-02 15:04"))
@@ -618,7 +667,7 @@ func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns
 		title(name)
 		for i, t := range list {
 			if i >= limit {
-				p("  ... and %s more in %s", Number(len(list)-i), manifestName)
+				p("  ... and %s more", Number(len(list)-i))
 				break
 			}
 			line := fmt.Sprintf("%9s  %6s  %s", Number(t.Assets), percent(t.Assets, m.Assets), textutil.Clean(t.Name))
@@ -637,6 +686,9 @@ func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns
 		}
 	}
 	detail("Web servers", 20, "web-servers")
+	if opt.Brief {
+		return nil
+	}
 	detail("Application servers", 20, "application-servers")
 	detail("Custom or unknown server software", 20, fingerprint.CustomServers)
 	detail("Operating systems", 15, "operating-systems")
@@ -682,7 +734,8 @@ func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns
 		}
 		p("%s", intro)
 		for _, in := range list {
-			p("\n[%s] %s", strings.ToUpper(in.rule.Severity.String()), in.rule.Name)
+			sv := in.rule.Severity.String()
+			p("\n%s %s", paint(opt.Color, sv, "["+strings.ToUpper(sv)+"]"), in.rule.Name)
 			p("    %s on %s, confidence %s", countOf(len(in.hits), "asset"), countOf(in.domains, "domain"), in.rule.Confidence)
 			if in.rule.Description != "" {
 				p("    %s", in.rule.Description)
@@ -698,7 +751,9 @@ func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns
 				p("%s%s", lead, describeAsset(a, opt))
 			}
 		}
-		p("\nFull list: %s", file)
+		if onDisk {
+			p("\nFull list: %s", file)
+		}
 	}
 	section("Potential vulnerability indicators",
 		"Signs that a known weakness may apply, such as an old version or a dangling name.\nA version string is not proof: vendors backport fixes.",
@@ -710,7 +765,11 @@ func writeFingerprintText(w *bufio.Writer, r *analyze.Result, m *manifest, vulns
 	if weak > 0 {
 		title("Unconfirmed technologies")
 		p("httpx guesses these from loose title and icon searches, and many guesses are wrong.")
-		p("They are left out of the numbers above and listed in technologies/unconfirmed.")
+		p("They are left out of the numbers above. With -o they are listed in technologies/unconfirmed.")
+	}
+	if !onDisk {
+		p("\nAdd -o DIR to write one file per technology, port and kind of indicator.")
+		return nil
 	}
 	title("Files")
 	p("technologies/<category>/<name>.txt  one list of assets per technology")

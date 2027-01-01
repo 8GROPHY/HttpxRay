@@ -19,6 +19,11 @@ go run ./cmd/httpxray fingerprints validate fingerprints examples/fingerprints
   `198.51.100.0/24` and `203.0.113.0/24`.
 - Keep dependencies to the standard library and the YAML parser.
 
+## Adding a flag
+
+Put it in `flagGroups` (`internal/cli/help.go`), `docs/cli.md` with an example, and the
+table in `README.md`. Tests fail until all three agree, and they run every example.
+
 ## Adding a signature
 
 1. Put it in the pack it belongs to under `signatures/`.
