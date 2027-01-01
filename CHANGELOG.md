@@ -2,14 +2,18 @@
 
 ## 1.1.0
 
-- New interface for the HTML report. A menu opens one view at a time: overview, issues, assets,
-  domains, changes, technology and scan details.
-- Issues are listed once each, with meaning, next step and examples, and lead to their assets.
-- Details open beside the list, with previous and next. Severity buttons show counts and combine
-  with search and other filters. Views and filters can be bookmarked.
+- New interface for the HTML report, which now holds every URL of the scan instead of the best
+  scores only. The data is compressed inside the file.
+- Every number and name leads to its results: from a chart to a finding, technology, web server,
+  service, port, domain or IP address, and on to its URLs and subdomains.
+- Views for findings, URLs, subdomains, domains, IP addresses, technologies, web servers, services
+  and ports, each with search, severity buttons, sorting and 10 to 500 rows per page.
+- One search field for everything. Searches can name fields (`tech:nginx status:403 tag:login`),
+  hold phrases and exclude words. URLs can be filtered by category, tag, status and kind of response.
+- Findings are listed once each, with meaning, next step, evidence and tags. Details open beside
+  the list. Views, filters and open entries can be bookmarked.
 - Compact rows, rows per page and the theme are remembered. Better on phones, in print, with a
   keyboard and with a screen reader.
-- On large scans the list of assets includes examples of every issue, not only the best scores.
 
 ## 1.0.0
 

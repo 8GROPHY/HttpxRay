@@ -186,7 +186,7 @@ func TestHTMLReport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"<!DOCTYPE html>", `id="t-technology"`, "23 critical and high findings on 17 assets", "example.net"} {
+	for _, want := range []string{"<!DOCTYPE html>", `id="t-services"`, "23 critical and high findings on 17 URLs", "example.net"} {
 		if !strings.Contains(string(page), want) {
 			t.Errorf("the report lacks %q", want)
 		}
@@ -197,7 +197,7 @@ func TestHTMLReport(t *testing.T) {
 	if code, _, e := exec(t, "", "-q", "-no-fingerprints", "-oT", path, in); code != 0 {
 		t.Error(e)
 	}
-	if page, _ = os.ReadFile(path); strings.Contains(string(page), `id="t-technology"`) {
+	if page, _ = os.ReadFile(path); strings.Contains(string(page), `id="t-services"`) {
 		t.Error("-no-fingerprints left the inventory in")
 	}
 	// A forgotten file name must not overwrite the scan.

@@ -15,6 +15,10 @@ type Result struct {
 	// Inventory is nil unless fingerprinting was asked for. Finding filters do
 	// not apply to it.
 	Inventory *Inventory
+	// All holds every asset, with or without findings, and the ports. It is nil
+	// unless Options.Everything was set. Finding filters do not apply to it.
+	// Without fingerprinting it names no technologies.
+	All *Inventory
 	// Targets is nil unless asked for. Finding filters do not apply to it.
 	Targets []Target // most assets first
 	// Changes is nil without a baseline. Finding filters do not apply to it.
@@ -83,5 +87,6 @@ type Cluster struct {
 	Server  string `json:"webserver,omitempty"`
 	Example string `json:"example"`
 
-	Secrets []string `json:"-"` // sensitive text found on the example, for masking
+	Secrets     []string `json:"-"` // sensitive text found on the example, for masking
+	Fingerprint uint64   `json:"-"` // the one its assets share
 }

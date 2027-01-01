@@ -158,9 +158,10 @@ func (a *app) analyze(args []string) (int, error) {
 			return 0, usagef("-oT needs the name of the report, ending in .html, but got %q", cfg.Output.HTML)
 		}
 	}
-	// The HTML report shows the inventory and the counts per domain.
+	// The HTML report shows every asset, the inventory and the counts per domain.
 	html := cfg.Output.HTML != "" || stdout == "html"
 	opt.Targets = html || (cfg.Output.Dir != "" && contains(cfg.Output.Formats, "html"))
+	opt.Everything = opt.Targets
 	if (cfg.Output.Dir != "" || html || fpOnly) && !noFP {
 		if opt.Catalogue, err = loadCatalogue(cfg); err != nil {
 			return 0, err

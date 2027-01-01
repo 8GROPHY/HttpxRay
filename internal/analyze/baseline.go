@@ -54,7 +54,7 @@ type Changes struct {
 func NewBaseline(ctx context.Context, opt Options, sources []Source) (*Baseline, error) {
 	b := &Baseline{urls: map[uint64]known{}, hosts: map[uint64]bool{}, rules: map[uint64]struct{}{}}
 	opt.record, opt.Baseline, opt.OnlyNew = b, nil, false
-	opt.Catalogue, opt.Targets = nil, false
+	opt.Catalogue, opt.Targets, opt.Everything = nil, false, false
 	opt.Scope.Status, opt.Scope.ExcludeStatus, opt.Scope.Classes, opt.Scope.ExcludeClasses = nil, nil, nil, nil
 	r, err := Run(ctx, opt, sources)
 	if err != nil {
