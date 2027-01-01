@@ -66,6 +66,7 @@ fingerprint:
 output:
   dir: ""                 # write reports here; empty prints a summary only
   html: ""                # write an HTML report to this file, e.g. report.html
+  results: ""             # write one list of URLs per technology and finding category here
   name: httpxray
   formats: [json, jsonl, csv, txt, md, html]
   max_per_group: 10       # text report only, 0 for all
