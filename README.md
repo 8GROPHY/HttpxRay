@@ -24,7 +24,11 @@ HTTPXRay turns the output of ProjectDiscovery's
 [httpx](https://github.com/projectdiscovery/httpx) into a ranked, categorised
 list of things worth a bug bounty hunter's time.
 
-<p align="center"><img src="assets/terminal.svg" width="760" alt="HTTPXRay output for a synthetic scan: assets ranked by score, each with its reasons"></p>
+<p align="center">
+  <a href="assets/demo.mp4"><img src="assets/demo.gif" width="760" alt="Demo: inspecting a scan, ranking its hosts, filtering for takeover candidates, listing technologies and saving reports with HTTPXRay"></a>
+</p>
+
+<p align="center"><sub>A 50-second tour on made-up data. Also available as an <a href="assets/demo.mp4">MP4 video</a>.</sub></p>
 
 A large scan is mostly noise: block pages, parked names, thousands of copies of
 the same error. HTTPXRay reads the file you already have and tells you which
@@ -94,7 +98,9 @@ Try it on the synthetic data in this repository:
 httpxray testdata/sample.jsonl
 ```
 
-The picture above shows part of the result. All hosts in it are made up.
+This is part of the result. All hosts in it are made up.
+
+<p align="center"><img src="assets/terminal.svg" width="760" alt="HTTPXRay output for a synthetic scan: assets ranked by score, each with its reasons"></p>
 
 ## Common tasks
 
