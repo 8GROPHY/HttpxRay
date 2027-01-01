@@ -11,6 +11,7 @@ That is what the tool does to a scan.
 | [banner-light.svg](../assets/banner-light.svg) | Mark and name on light backgrounds |
 | [banner-dark.svg](../assets/banner-dark.svg) | Mark and name on dark backgrounds |
 | [terminal.svg](../assets/terminal.svg) | Real output for the synthetic sample |
+| [demo.gif](../assets/demo.gif), [demo.mp4](../assets/demo.mp4) | Demo of five commands on the synthetic sample |
 | [social-preview.png](../assets/social-preview.png) | 1280 x 640 image for link previews |
 
 | Colour | Value | Use |
