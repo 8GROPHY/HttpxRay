@@ -242,7 +242,7 @@ func (w *worker) reduce(r *model.Record) item {
 		}
 	}
 	var inv *invItem
-	if w.detector != nil {
+	if w.detector != nil || w.opt.Everything {
 		inv = w.inventory(r, a)
 	}
 	kept := 0
@@ -443,7 +443,13 @@ func (g *aggregator) add(p processed) {
 			e.asset = -1
 		}
 		if !keep { // only the inventory holds it, which has its own list
-			a.Tech, a.CNAME, a.Location = nil, nil, ""
+			if g.opt.Everything {
+				for j := range a.Tech {
+					a.Tech[j] = g.intern(a.Tech[j])
+				}
+			} else {
+				a.Tech, a.CNAME, a.Location = nil, nil, ""
+			}
 			a.Root, a.Class = g.roots.names[e.root], g.classes.names[e.class]
 			a.Title, a.WebServer, a.CDNName, a.CDNType = g.intern(a.Title), g.intern(a.WebServer), g.intern(a.CDNName), g.intern(a.CDNType)
 			a.IP, a.ContentType = g.intern(a.IP), g.intern(a.ContentType)
@@ -455,7 +461,7 @@ func (g *aggregator) add(p processed) {
 		c := g.clusters[e.fp]
 		if c == nil {
 			c = &clusterInfo{sample: Cluster{Domain: g.roots.names[e.root], Status: a.StatusCode, Class: a.Class,
-				Title: a.Title, Server: a.WebServer, Example: a.URL, Secrets: a.Secrets}}
+				Title: a.Title, Server: a.WebServer, Example: a.URL, Secrets: a.Secrets, Fingerprint: e.fp}}
 			g.clusters[e.fp] = c
 		} else if c.stale || a.URL < c.sample.Example { // independent of input order
 			c.sample.Example, c.sample.Title, c.sample.Secrets, c.stale = a.URL, a.Title, a.Secrets, false
@@ -540,9 +546,12 @@ func (g *aggregator) finish() *Result {
 	s.TopDomains, s.TopTech = top(rootCount, 25), top(techCount, 25)
 	s.Hints = hints(s.FieldCoverage, responses, g.opt.Engine.Needs())
 
-	var inventory *Inventory
+	var all, inventory *Inventory
+	if g.opt.Catalogue != nil || g.opt.Everything {
+		all = g.inventory()
+	}
 	if g.opt.Catalogue != nil {
-		inventory = g.inventory()
+		inventory = all
 	}
 	assets := g.assets[:0]
 	for _, a := range g.assets {
@@ -568,6 +577,9 @@ func (g *aggregator) finish() *Result {
 		g.opt.record.remember(g, assets)
 	}
 	r := &Result{Inventory: inventory, Targets: g.targets(targets)}
+	if g.opt.Everything {
+		r.All = all
+	}
 	if g.opt.Baseline != nil {
 		g.opt.Baseline.mark(assets)
 		r.Changes, s.Changes = g.listChanges()

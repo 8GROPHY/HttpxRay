@@ -53,8 +53,11 @@ type invItem struct {
 }
 
 func (w *worker) inventory(r *model.Record, a *model.Asset) *invItem {
-	return &invItem{asset: a, scheme: r.Scheme, port: r.Port,
-		tech: append([]fingerprint.Detection(nil), w.detector.Detect(r, w.findings)...)}
+	it := &invItem{asset: a, scheme: r.Scheme, port: r.Port}
+	if w.detector != nil {
+		it.tech = append(it.tech, w.detector.Detect(r, w.findings)...)
+	}
+	return it
 }
 
 type techKey struct{ name, category string }

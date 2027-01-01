@@ -1,7 +1,7 @@
 # Report formats
 
-All formats hold the same findings after filters. The text and HTML reports shorten long
-lists; the others are complete.
+All formats hold the same findings after filters. The text report and the Markdown checklist
+shorten long lists; the others are complete. The HTML report also lists URLs without findings.
 
 ## JSON
 
@@ -65,46 +65,63 @@ only that page. The sample scan in this repository gives this:
 
 <img src="../assets/html-report.png" width="760" alt="Overview of the HTML report for a synthetic scan">
 
-The menu on the left opens one view at a time:
+The page holds every URL of the scan, with or without findings. The menu on the left opens one
+view at a time, and the search field above it looks through all of them:
 
 | View | Content |
 | --- | --- |
-| Overview | Findings by severity, key figures, the assets to start with (each for a different reason), the domains to focus on and the kinds of issue |
-| Issues | Every rule that matched, once, with its meaning, next step, best examples and number of assets and domains |
-| Assets | Assets with findings, best score first, with the evidence for each finding |
-| Domains | Your targets with findings by severity, assets, live pages, top score and how they answered |
-| Changes | Only with `-baseline`: counts, and every new or changed asset with its earlier answer |
-| Technology | Technologies with versions, ports, web servers and CDN or WAF coverage |
+| Overview | Findings by severity, key figures, the URLs to start with (each for a different reason), and charts of domains, categories, technologies, web servers, answers and ports |
+| Findings | Every rule that matched, once, with its meaning, next step, tags, evidence, URLs and subdomains |
+| Changes | Only with `-baseline`: counts, and every new or changed URL with its earlier answer |
+| Domains, Subdomains, URLs, IP addresses | Your targets at each level, with findings by severity and top score |
+| Technologies, Web servers, Services, Ports | What the URLs run, with versions. Services are the technologies that run or are bought as a service, such as sign-in, databases, DevOps, cloud and CDN |
 | Scan details | Status codes, kinds of response, scores, duplicates and scope, groups of identical responses, and how complete the httpx data is |
-| How to read this | What severity, confidence, score and the marks mean |
+| How to read this | What severity, confidence, score and the marks mean, and the search syntax |
 
-**Find something.** Each list has a search field, filters and sortable columns. The severity
-buttons show how many entries match and can be combined. Select an entry to see its details
-beside the list, then go on with "Next" or the `J` and `K` keys. `/` goes to the search field
-and `Esc` closes the details.
+**From a number to its results.** Each number and name in a chart, list or detail opens the
+results it counts. Select "Nginx" and you get its versions, the findings on it, the best-scoring
+URLs and its subdomains; "Show all" opens the complete list. Above a list of URLs you can switch
+to the subdomains that hold them and back, and the filters stay.
 
-**Follow a lead.** An issue or a domain opens its assets with one button. The view and its
-filters are part of the page's address, so the browser's Back button and bookmarks work.
+**Search and filter.** Combine the severity buttons with category, tag, status code, kind of
+response and words. All words have to match, `-word` excludes one and `"two words"` is a phrase.
+A word can name a field:
 
-**Work through a list.** Tick "Checked" on an asset once you have looked at it, and set "Show"
+| Search | Finds |
+| --- | --- |
+| `tech:nginx`, `tech:php/7` | a technology, with the start of its version |
+| `server:` `port:8443` `ip:` `cdn:` `cname:` | what a URL runs on |
+| `host:` `domain:` `path:` `url:` `title:` `location:` `type:` | parts of the address and the answer |
+| `status:403`, `status:5xx`, `kind:live` | how it answered |
+| `sev:high` `tag:login` `cat:` `finding:` `evidence:` | what was found |
+| `score:70` | that score or more |
+
+For example, `tag:login status:200 -host:staging`.
+
+**Move around.** Sort by any column, and show 10 to 500 rows per page. Details open beside the
+list; "Next" or the `J` and `K` keys go on, and `Esc` closes them. `/` searches everything and
+`F` the current list. The view, its filters, the page and the open entry are part of the page's
+address, so the browser's Back button and bookmarks work.
+
+**Work through a list.** Tick "Checked" on a URL once you have looked at it, and set "Show"
 to "Not checked yet" to see what is left. The marks are kept in your browser's storage as short
-hashes. They carry over to later reports, and an asset counts as unchecked again when its
-findings change. "Copy addresses" copies the filtered list.
+hashes. They carry over to later reports, and a URL counts as unchecked again when its
+findings change. "Copy" copies the whole filtered list, not only the page you see.
 
 **Adjust it.** Choose compact rows, a light or dark theme and the number of rows per page; your
 browser remembers them. The page works with a keyboard and a screen reader, fits a phone, and
-prints every view.
+prints the first page of every list.
 
 - **Nothing is loaded.** Styles, script and data are inside the file, and a content
   security policy blocks everything else. Addresses are text, not links, because browsers
   may look up linked hosts on their own. Use the copy buttons.
 - **Scanned text stays text.** Titles and headers cannot add markup or script to the page.
-- **Large scans.** Figures and charts always count everything. The list of assets holds the
-  10,000 with the highest scores, and examples of every issue and of up to 5,000 more domains.
-  Other lists stop at 20,000 domains and 5,000 technologies. The page says when a list is cut.
-  The JSON and CSV reports are complete.
-- **Without the inventory.** `-no-fingerprints` leaves out most of the technology section
-  and saves time and memory.
+- **Large scans.** Nothing is cut from the lists. The data is compressed inside the file and your
+  browser unpacks it, which needs a browser from 2023 or later. Made-up scans of
+  415,000 URLs gave files of 6 MB, and of 33 MB with a different name, title and address for
+  almost every URL. They were ready in about one second.
+- **Without the inventory.** `-no-fingerprints` lists only the technologies that httpx named and
+  leaves out services. It saves time and memory.
 
 ## Technology inventory
 

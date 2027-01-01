@@ -25,6 +25,7 @@ func result() *analyze.Result {
 	return &analyze.Result{
 		Summary:  analyze.Summary{Records: 2, Assets: 2, Findings: 2, FlaggedAssets: 2, Groups: 2, BySeverity: map[string]int{"high": 1, "critical": 1}},
 		Assets:   []*model.Asset{a, b},
+		All:      &analyze.Inventory{Assets: []analyze.InventoryAsset{{Asset: a}, {Asset: b}}},
 		Clusters: []analyze.Cluster{{Domain: "example.com", Count: 2, Title: "key SUPERSECRETVALUE", Example: b.URL, Secrets: b.Secrets}},
 		Groups: []analyze.Group{{Rule: sec, Domain: "example.com", Hits: []analyze.Hit{{Asset: b, Finding: &b.Findings[0]}}},
 			{Rule: rule, Domain: "example.com", Hits: []analyze.Hit{{Asset: a, Finding: &a.Findings[0]}}}},
@@ -37,6 +38,9 @@ func render(t *testing.T, format string, opt Options) string {
 	opt.Generated = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	if err := Write(&b, format, result(), opt); err != nil {
 		t.Fatal(err)
+	}
+	if format == "html" {
+		return b.String() + string(bytes.Join(unpackHTML(t, b.String()), nil))
 	}
 	return b.String()
 }

@@ -64,14 +64,18 @@ all analysis and before filtering means that filters cannot make an old finding 
 
 **The HTML report is one inert file.** `html/template` escapes the page, and the script adds
 data only as text nodes. The policy in the page allows that one script by its hash. Charts
-are plain HTML and need no library. Aggregates are computed in Go over the whole result;
-only the searchable lists are embedded as data, with a limit. Each view and its filters are a
+are plain HTML and need no library. Every asset is in the page, stored by column with
+repeated text only once, as pieces of gzipped JSON that the script joins (`htmldata.go`). The
+script filters numbers in typed arrays, so several hundred thousand rows take a few hundredths
+of a second. The charts are computed in Go, and `TestHTMLHoldsEverything` checks that they
+count what the data holds. Each view and its filters are a
 location hash, so that links in the page, bookmarks and the Back button need no other state.
 
 **Fingerprinting is a second engine, not a second matcher.** Catalogue entries are
 compiled into rules for the same signature engine, so they share its matchers and
 prefilter. The inventory never changes findings or scores (`TestInventory`). It does
-keep every asset in memory, so it only runs when its files are written.
+keep every asset in memory, so it only runs when its files are written. The HTML report
+needs every asset too (`Options.Everything`), with or without fingerprinting.
 
 **Scans cannot choose file names freely.** Technology names can come from scanned
 servers. They are reduced to letters, digits and dashes, and names outside the
