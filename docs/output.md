@@ -17,6 +17,10 @@ One document:
 | `groups` | Findings grouped by rule and registrable domain: `rule`, `domain`, `score`, `count`, `urls` |
 | `assets` | Every asset with findings, best score first |
 
+With `-baseline`, `summary.changes` holds counts, `changes` lists every new or changed asset
+with or without findings, assets carry `change` (`new-host`, `new-url` or `changed`) and
+`was`, and new findings carry `"new": true`.
+
 ## JSONL
 
 One asset per line, in the same form as in `assets`:
@@ -35,7 +39,7 @@ jq -r 'select(.score >= 60) | [.score, .url, .findings[0].name] | @tsv' httpxray
 
 One finding per row: `severity`, `confidence`, `score`, `category`, `rule`,
 `name`, `url`, `domain`, `status_code`, `class`, `title`, `webserver`, `ip`,
-`cdn`, `tech`, `field`, `evidence`, `next_steps`. Cells that a spreadsheet would
+`cdn`, `tech`, `field`, `evidence`, `next_steps`, `change`, `new`. Cells that a spreadsheet would
 run as a formula start with a quote, because page titles are controlled by the
 scanned site.
 
@@ -45,9 +49,19 @@ A summary, the 25 assets to look at first (at most three per domain), findings
 grouped by rule and domain, the largest clusters, and hints for the next scan.
 Control characters and terminal escape sequences from scanned pages are removed.
 
+With `-baseline`, it also lists new and changed assets and tags new findings.
+
+## Markdown
+
+`httpxray.md` is a checklist of the 50 highest-scoring assets with their findings, evidence
+and next steps, for Obsidian, Notion, GitHub or any other notes. Everything that comes from a
+scanned site is in code spans, so a page title cannot become a link or an image that your
+notes application loads.
+
 ## HTML
 
-`-oT report.html` writes one page for people. The sample scan in this repository gives
+`-o DIR` writes one page for people to `DIR/httpxray.html`, and `-oT report.html` writes
+only that page. The sample scan in this repository gives
 this:
 
 <img src="../assets/html-report.png" width="760" alt="Summary section of the HTML report for a synthetic scan">
@@ -56,6 +70,7 @@ this:
 | --- | --- |
 | Summary | Key figures, key points in words, findings by severity, and the 12 assets to look at first |
 | Findings | Findings by category and severity, the distribution of scores, and every rule that matched with its meaning and next step |
+| Changes | Only with `-baseline`: counts, and every new or changed asset with its earlier answer |
 | Scan results | Status codes, kinds of response, how records became assets, how complete the httpx data is, and the largest groups of identical responses |
 | Targets | The largest domains, those with the most serious findings, and a table of all domains with hosts, assets, responses, findings and top score |
 | Technology | Technologies, categories, web servers, CDN or WAF coverage and ports, and a table of all technologies with versions |
@@ -63,6 +78,11 @@ this:
 
 Select a domain, or "Show its assets" on a rule, to see only the assets behind it. The
 page follows the light or dark setting of your system, and it prints.
+
+Tick "Checked" on an asset once you have looked at it, and use "Show" to see what is left.
+The marks are kept in your browser's storage as short hashes. They carry over to later
+reports, and an asset counts as unchecked again when its findings change. "Copy all shown
+addresses" copies the filtered list.
 
 - **Nothing is loaded.** Styles, script and data are inside the file, and a content
   security policy blocks everything else. Addresses are text, not links, because browsers

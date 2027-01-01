@@ -42,7 +42,7 @@ func render(t *testing.T, format string, opt Options) string {
 }
 
 func TestSecretsAreMasked(t *testing.T) {
-	for _, f := range append([]string{"html"}, Formats...) {
+	for _, f := range append([]string{URLs}, Formats...) {
 		if out := render(t, f, Options{}); strings.Contains(out, "SUPERSECRET") {
 			t.Errorf("%s leaks the secret:\n%s", f, out)
 		}
@@ -53,7 +53,7 @@ func TestSecretsAreMasked(t *testing.T) {
 }
 
 func TestUntrustedTextIsNeutralised(t *testing.T) {
-	for _, f := range []string{"csv", "txt"} {
+	for _, f := range []string{"csv", "txt", "md", URLs} {
 		if out := render(t, f, Options{}); strings.ContainsAny(out, "\x1b\x00") {
 			t.Errorf("%s holds control characters", f)
 		}
@@ -174,5 +174,41 @@ func TestOtherEvidenceDoesNotLeakSecrets(t *testing.T) {
 	}
 	if got := evidence(a, &a.Findings[1], Options{ShowSecrets: true}); got != "/?apiKey="+key+"&mode=login" {
 		t.Errorf("show-secrets: %q", got)
+	}
+}
+
+func TestChangesInReports(t *testing.T) {
+	r := result()
+	a := r.Assets[0]
+	a.Change, a.Was = analyze.ChangeChanged, "[403] `old` \x1b[31m"
+	a.Findings[0].New = true
+	r.Changes, r.Summary.Changes = []*model.Asset{a}, &analyze.Changes{Changed: 1, NewFindings: 1}
+	for format, want := range map[string][]string{
+		"json": {`"changes":[`, `"change":"changed"`, `"new":true`, `"new_findings":1`}, "jsonl": {`"change":"changed"`, `"new":true`},
+		"csv": {",changed,yes"}, "txt": {"New and changed since the baseline", "(new finding)", "1 changed"},
+		"md": {"(was `[403] 'old'`)", "(new)"}, "html": {`id="changes"`, `<span class="flag new">changed</span>`},
+	} {
+		var b bytes.Buffer
+		if err := Write(&b, format, r, Options{}); err != nil {
+			t.Fatal(err)
+		}
+		for _, w := range want {
+			if !strings.Contains(b.String(), w) {
+				t.Errorf("%s lacks %q:\n%.1500s", format, w, b.String())
+			}
+		}
+	}
+}
+
+// A page title must not become an image that a notes application loads.
+func TestMarkdownIsInert(t *testing.T) {
+	r := result()
+	r.Assets[0].Title = "` ![x](https://evil.example/p.png) <img src=x>"
+	var b bytes.Buffer
+	if err := Write(&b, "md", r, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if want := "`' ![x](https://evil.example/p.png) <img src=x>`"; !strings.Contains(b.String(), want) {
+		t.Errorf("no %q in\n%s", want, b.String())
 	}
 }

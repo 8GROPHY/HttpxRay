@@ -17,6 +17,8 @@ type Result struct {
 	Inventory *Inventory
 	// Targets is nil unless asked for. Finding filters do not apply to it.
 	Targets []Target // most assets first
+	// Changes is nil without a baseline. Finding filters do not apply to it.
+	Changes []*model.Asset // new hosts, new addresses, then changed ones
 }
 
 // Target counts what was seen on one registrable domain.
@@ -48,6 +50,7 @@ type Summary struct {
 	FieldCoverage  map[string]int `json:"field_coverage"`
 	Hints          []string       `json:"hints,omitempty"`
 	FirstMalformed []string       `json:"first_malformed,omitempty"`
+	Changes        *Changes       `json:"changes,omitempty"`
 }
 
 // Count is a named number.

@@ -4,7 +4,7 @@
 files ─> input.Reader ─> batches ─> workers ─────────────> aggregator ─> report
          detect format   raw        decode, normalise,     deduplicate,   json jsonl
          gzip, UTF-16    records    match signatures       correlate,     csv txt html
-                                                           score, group
+                                                           score, group   md
 ```
 
 | Package | Job |
@@ -57,6 +57,10 @@ hostname vary in length but not in word count.
 **Scanned text is hostile.** Titles and headers are chosen by the remote site.
 They are stripped of control characters for the terminal and escaped for
 spreadsheets, and regular expressions run in linear time (RE2).
+
+**A baseline is a run like any other.** The earlier scan goes through the same pipeline and is
+then reduced to hashes of its addresses and findings, with status and title. Comparing after
+all analysis and before filtering means that filters cannot make an old finding look new.
 
 **The HTML report is one inert file.** `html/template` escapes the page, and the script adds
 data only as text nodes. The policy in the page allows that one script by its hash. Charts

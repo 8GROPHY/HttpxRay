@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.0.0
+
+First stable release.
+
+- `-baseline old.jsonl` compares a scan with an earlier one: new hosts, new addresses, changed
+  answers and new findings are marked in every report. `-only-new` reports nothing else.
+- `-scope scope.txt` reads a programme's domains and exclusions from a file.
+- `-o` also writes the HTML report and a Markdown checklist for your notes. `-format` chooses.
+- `-stdout urls` prints the addresses alone, for other tools.
+- HTML report: mark assets as checked, filter by that or by new findings, and copy all shown
+  addresses. Marks stay in your browser and carry over to later reports.
+- CSV has two more columns at the end, `change` and `new`.
+- Fixed: `-o` could overwrite the scan it was reading when the report had the same name.
+
 ## 0.4.0
 
 - `-oT report.html` writes a self-contained HTML report: summary, charts and statistics on

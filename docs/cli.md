@@ -8,6 +8,7 @@ they are. Replace it with your own file.
 - [Input flags](#input-flags)
 - [Output flags](#output-flags)
 - [Scope flags](#scope-flags)
+- [Comparison flags](#comparison-flags)
 - [Filter flags](#filter-flags)
 - [Fingerprinting flags](#fingerprinting-flags)
 - [Signature and analysis flags](#signature-and-analysis-flags)
@@ -163,8 +164,10 @@ httpxray -workers 2 testdata/sample.jsonl
 
 ### `-o`
 
-`-o DIR` writes reports to a directory, which is created if needed, and the
+`-o DIR` writes reports in every [format](#-format) to a directory, which is created if
+needed, and the
 [technology inventory](output.md#technology-inventory) to `DIR/fingerprints`.
+Start with `DIR/httpxray.html`. HTTPXRay stops if a report would replace an input file.
 [`output.dir`]
 
 ```sh
@@ -195,7 +198,7 @@ httpxray -o report -name january testdata/sample.jsonl
 
 ### `-format`
 
-Report formats to write with `-o`: `json`, `jsonl`, `csv`, `txt`. Default: all.
+Report formats to write with `-o`: `json`, `jsonl`, `csv`, `txt`, `md`, `html`. Default: all.
 [`output.formats`]
 
 ```sh
@@ -205,10 +208,11 @@ httpxray -o report -format csv,txt testdata/sample.jsonl
 ### `-stdout`
 
 Prints one complete report to standard output instead of the summary: `json`, `jsonl`,
-`csv` or `txt`. With `-fingerprint`: `json`, `csv` or `txt`. Made for pipes.
+`csv`, `txt`, `md` or `html`, or `urls` for one address per line. With `-fingerprint`: `json`, `csv` or `txt`. Made for pipes.
 
 ```sh
-httpxray -q -stdout jsonl testdata/sample.jsonl | jq -r .url
+httpxray -q -stdout urls -category takeover testdata/sample.jsonl
+httpxray -q -stdout jsonl testdata/sample.jsonl | jq -r .title
 ```
 
 ### `-max-per-group`
@@ -268,6 +272,24 @@ httpxray -q -fail-on critical testdata/sample.jsonl
 Scope decides which **records** are analysed. Anything outside it is ignored
 everywhere, including the technology inventory.
 
+### `-scope`
+
+`-scope FILE` reads the scope from a text file with one domain, host, IP address or
+pattern per line. `!` in front excludes, and `#` starts a comment. The forms are those of
+`-domain`, and a URL counts as its host. An entry that cannot be kept exactly, such as a
+network range or a URL with a path, is an error, so that the scope never grows or shrinks
+unnoticed. Entries add to `-domain` and `-exclude-domain`. [`scope.files`]
+
+```text
+example.com
+*.api.example.net
+!status.example.com    # hosted by a third party
+```
+
+```sh
+httpxray -scope examples/scope.txt testdata/sample.jsonl
+```
+
 ### `-domain`
 
 Only these domains and their subdomains. A value with `*` is compared with the whole
@@ -316,6 +338,29 @@ Skips these response classes. [`scope.exclude_classes`]
 
 ```sh
 httpxray -exclude-class placeholder,parked,waf-challenge testdata/sample.jsonl
+```
+
+## Comparison flags
+
+### `-baseline`
+
+`-baseline FILE` compares the input with an earlier scan and marks new hosts, new
+addresses, changed answers and new findings in every report. Several files count as one
+scan. Any [input format](usage.md#input) works, also a plain list of hosts. See
+[comparing two scans](features.md#comparing-two-scans). It cannot be combined with
+`-fingerprint`. [`compare.baseline`]
+
+```sh
+httpxray -baseline testdata/sample.txt testdata/sample.jsonl
+```
+
+### `-only-new`
+
+Reports only findings that the baseline does not have. With `-fail-on`, a script hears
+about news and nothing else. Other filters apply too. [`compare.only_new`]
+
+```sh
+httpxray -baseline testdata/sample.jsonl -only-new testdata/sample.jsonl testdata/urls.txt
 ```
 
 ## Filter flags

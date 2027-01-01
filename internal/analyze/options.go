@@ -53,7 +53,11 @@ type Options struct {
 	Catalogue         *fingerprint.Catalogue // nil skips the technology inventory
 	Modules           []string               // fingerprint modules to run, empty for all
 	Targets           bool                   // count assets, hosts and answers per domain
+	Baseline          *Baseline              // an earlier scan to compare with, or nil
+	OnlyNew           bool                   // report only findings that the baseline lacks
 	Progress          func(records int)
+
+	record *Baseline // filled in by this run
 }
 
 func domainMatch(patterns []string, host string) bool {

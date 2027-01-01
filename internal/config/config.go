@@ -28,6 +28,7 @@ type Config struct {
 	} `yaml:"input"`
 
 	Scope struct {
+		Files          []string `yaml:"files"`
 		Domains        []string `yaml:"domains"`
 		ExcludeDomains []string `yaml:"exclude_domains"`
 		Status         []string `yaml:"status"`
@@ -35,6 +36,11 @@ type Config struct {
 		Classes        []string `yaml:"classes"`
 		ExcludeClasses []string `yaml:"exclude_classes"`
 	} `yaml:"scope"`
+
+	Compare struct {
+		Baseline []string `yaml:"baseline"`
+		OnlyNew  bool     `yaml:"only_new"`
+	} `yaml:"compare"`
 
 	Filter struct {
 		MinSeverity       string   `yaml:"min_severity"`
@@ -94,13 +100,13 @@ func Default() *Config {
 	c.Analysis.MassCluster = 50
 	c.Fingerprint.Enabled = true
 	c.Output.Name = "httpxray"
-	c.Output.Formats = []string{"json", "jsonl", "csv", "txt"}
+	c.Output.Formats = []string{"json", "jsonl", "csv", "txt", "md", "html"}
 	c.Output.MaxPerGroup = 10
 	c.Output.MaxGroups = 200
 	return c
 }
 
-// Load reads a file on top of the defaults. Paths of signatures and fingerprints are relative
+// Load reads a file on top of the defaults. Paths of files to read are relative
 // to the file itself.
 func Load(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
@@ -111,7 +117,7 @@ func Load(path string) (*Config, error) {
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", path, err)
 	}
-	for _, list := range [][]string{c.Signatures.Paths, c.Fingerprint.Paths} {
+	for _, list := range [][]string{c.Signatures.Paths, c.Fingerprint.Paths, c.Scope.Files, c.Compare.Baseline} {
 		for i, p := range list {
 			if !filepath.IsAbs(p) {
 				list[i] = filepath.Join(filepath.Dir(path), p)

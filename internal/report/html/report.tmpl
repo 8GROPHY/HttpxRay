@@ -24,7 +24,7 @@
 <div class="act"><button type="button" id="theme" hidden>Switch theme</button><button type="button" id="print" hidden>Print or save as PDF</button></div>
 </div>
 </header>
-<nav aria-label="Sections"><div class="wrap"><a href="#summary">Summary</a><a href="#findings">Findings</a><a href="#scan">Scan results</a><a href="#targets">Targets</a><a href="#technology">Technology</a><a href="#assets">Assets</a><a href="#about">About</a></div></nav>
+<nav aria-label="Sections"><div class="wrap"><a href="#summary">Summary</a><a href="#findings">Findings</a>{{if .S.Changes}}<a href="#changes">Changes</a>{{end}}<a href="#scan">Scan results</a><a href="#targets">Targets</a><a href="#technology">Technology</a><a href="#assets">Assets</a><a href="#about">About</a></div></nav>
 <main class="wrap">
 
 <section id="summary">
@@ -44,7 +44,7 @@
 </div>
 {{if .First}}<div class="card"><h3>Look at these first</h3>
 <div class="scroll"><table><thead><tr><th class="num">Score</th><th>Severity</th><th>Asset</th><th class="num">Status</th><th>Why</th></tr></thead><tbody>
-{{range .First}}<tr><td class="num"><b>{{.Score}}</b></td><td><span class="sev"><i class="sev-{{.Severity}}"></i>{{label .Severity}}</span></td><td class="url">{{.URL}}{{if .Title}}<small>{{.Title}}</small>{{end}}</td><td class="num">{{.Status}}</td><td>{{.Why}}</td></tr>
+{{range .First}}<tr><td class="num"><b>{{.Score}}</b></td><td><span class="sev"><i class="sev-{{.Severity}}"></i>{{label .Severity}}</span></td><td class="url">{{.URL}}{{if .Change}} <span class="flag new">{{.Change}}</span>{{end}}{{if .Title}}<small>{{.Title}}</small>{{end}}</td><td class="num">{{.Status}}</td><td>{{.Why}}</td></tr>
 {{end}}</tbody></table></div>
 <p class="note">The highest scores, with at most three assets per domain.</p></div>{{end}}
 </section>
@@ -61,7 +61,21 @@
 {{else}}<p class="empty">No finding passed the filters.</p>{{end}}
 </section>
 
-<section id="scan">
+{{with .S.Changes}}<section id="changes">
+<h2>Changes since the baseline</h2>
+<dl class="tiles">
+<div><dt>New hosts</dt><dd>{{n .NewHosts}}</dd></div>
+<div><dt>New addresses</dt><dd>{{n .NewURLs}}</dd><dd class="sub">on known hosts</dd></div>
+<div><dt>Changed</dt><dd>{{n .Changed}}</dd><dd class="sub">another status or title</dd></div>
+<div><dt>Gone</dt><dd>{{n .Gone}}</dd><dd class="sub">of {{count .BaselineAssets "asset"}}</dd></div>
+<div><dt>New findings</dt><dd>{{n .NewFindings}}</dd></div>
+</dl>
+<div class="card"><h3>New and changed assets</h3>
+{{if gt $.ChangesTotal (len $.Data.Changes)}}<p class="note">This table lists the first {{n (len $.Data.Changes)}} of {{n $.ChangesTotal}}. The JSON report lists all of them.</p>{{end}}
+{{if $.ChangesTotal}}<div id="t-changes" class="grid"></div>{{else}}<p class="empty">Every asset answers as it did before.</p>{{end}}</div>
+</section>
+
+{{end}}<section id="scan">
 <h2>Scan results</h2>
 <div class="cols">
 <div class="card"><h3>Status codes</h3>{{template "split" .Status}}{{template "legend" .Status}}{{template "bars" .Codes}}</div>
@@ -128,8 +142,11 @@
 <label>Severity <select id="f-sev"><option value="">Any</option>{{range .SeverityNames}}<option value="{{.}}">{{label .}}</option>{{end}}</select></label>
 <label>Category <select id="f-cat"><option value="">Any</option>{{range .CategoryNames}}<option value="{{.}}">{{label .}}</option>{{end}}</select></label>
 <label>Status <select id="f-st"><option value="">Any</option><option value="2">2xx</option><option value="3">3xx</option><option value="4">4xx</option><option value="5">5xx</option><option value="0">No response</option></select></label>
+<label>Show <select id="f-show"><option value="">All</option>{{if .S.Changes}}<option value="new">With new findings</option>{{end}}<option value="todo">Not checked yet</option><option value="done">Checked</option></select></label>
+<button type="button" class="small" id="copy-all">Copy all shown addresses</button>
 <span id="chips"></span>
 </div>
+<p class="note" id="progress" role="status" hidden></p>
 <div id="t-assets" class="grid"></div>
 </div>
 </section>
@@ -139,6 +156,7 @@
 <div class="card prose">
 <p>HTTPXRay built this page from httpx output files only. It sent no request to any target, and this page loads nothing from the network. Addresses are plain text rather than links, so that reading the report cannot contact a target by accident; use the copy buttons instead.</p>
 <p><b>Severity</b> is a triage priority and not a confirmed vulnerability. <b>Confidence</b> (tentative, firm, certain) is how sure the evidence makes the identification. <b>Score</b> ranks assets from 0 to 100.</p>
+<p><b>Checked</b> marks stay in this browser and carry over to later reports. An asset counts as unchecked again when its findings change.</p>
 <p>Secrets are masked unless the report was made with -show-secrets. Handle this file as confidential: it describes the weak spots of its targets.</p>
 </div>
 </section>
