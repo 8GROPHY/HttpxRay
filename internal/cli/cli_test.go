@@ -174,3 +174,34 @@ func TestFingerprintOptions(t *testing.T) {
 		t.Errorf("validate: code %d %s", code, e)
 	}
 }
+
+func TestHTMLReport(t *testing.T) {
+	in := filepath.Join(data, "sample.jsonl")
+	path := filepath.Join(t.TempDir(), "new", "report.html")
+	code, out, e := exec(t, "", "-oT", path, in)
+	if code != 0 || !strings.Contains(e, "Wrote "+path) || !strings.Contains(out, "Look at these first") {
+		t.Fatalf("code %d %s", code, e)
+	}
+	page, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<!DOCTYPE html>", "All technologies", "37 of 110 assets (33.6%)", "example.net"} {
+		if !strings.Contains(string(page), want) {
+			t.Errorf("the report lacks %q", want)
+		}
+	}
+	if entries, _ := os.ReadDir(filepath.Dir(path)); len(entries) != 1 {
+		t.Errorf("-oT wrote %d files, want 1", len(entries))
+	}
+	if code, _, e := exec(t, "", "-q", "-no-fingerprints", "-oT", path, in); code != 0 {
+		t.Error(e)
+	}
+	if page, _ = os.ReadFile(path); strings.Contains(string(page), "All technologies") {
+		t.Error("-no-fingerprints left the inventory in")
+	}
+	// A forgotten file name must not overwrite the scan.
+	if code, _, e := exec(t, "", "-oT", in, in); code != 2 || !strings.Contains(e, ".html") {
+		t.Errorf("code %d %s", code, e)
+	}
+}

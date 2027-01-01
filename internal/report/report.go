@@ -1,4 +1,4 @@
-// Package report writes analysis results as JSON, JSONL, CSV and text.
+// Package report writes analysis results as JSON, JSONL, CSV, text and HTML.
 package report
 
 import (
@@ -23,7 +23,8 @@ import (
 // SchemaVersion identifies the layout of the JSON reports.
 const SchemaVersion = 1
 
-// Formats lists the supported report formats.
+// Formats lists the report formats of -format and -stdout. HTML has its own
+// flag, -oT.
 var Formats = []string{"json", "jsonl", "csv", "txt"}
 
 // Options controls report contents.
@@ -50,6 +51,8 @@ func Write(w io.Writer, format string, r *analyze.Result, opt Options) error {
 		err = writeCSV(bw, r, opt)
 	case "txt":
 		err = writeText(bw, r, opt)
+	case "html":
+		err = writeHTML(bw, r, opt)
 	default:
 		err = fmt.Errorf("unknown report format %q (want %s)", format, strings.Join(Formats, ", "))
 	}
@@ -134,6 +137,13 @@ func maskedLink(link string, a *model.Asset, opt Options) string {
 	return link
 }
 
+// maskCluster hides the secrets of a cluster's example.
+func maskCluster(c analyze.Cluster, opt Options) analyze.Cluster {
+	a := &model.Asset{Secrets: c.Secrets}
+	c.Example, c.Title, c.Server = maskedLink(c.Example, a, opt), maskText(c.Title, a, opt), maskText(c.Server, a, opt)
+	return c
+}
+
 type findingJSON struct {
 	Rule       string           `json:"rule"`
 	Name       string           `json:"name"`
@@ -208,7 +218,10 @@ func writeJSON(w *bufio.Writer, r *analyze.Result, opt Options) error {
 		Rules     []*model.RuleMeta `json:"rules"`
 		Clusters  []analyze.Cluster `json:"response_clusters"`
 	}{Tool: "httpxray", Version: opt.ToolVersion, Schema: SchemaVersion, Generated: opt.Generated.UTC().Format(time.RFC3339),
-		Inputs: r.Files, Summary: r.Summary, Clusters: append([]analyze.Cluster{}, r.Clusters...), Rules: []*model.RuleMeta{}}
+		Inputs: r.Files, Summary: r.Summary, Clusters: make([]analyze.Cluster, len(r.Clusters)), Rules: []*model.RuleMeta{}}
+	for i, c := range r.Clusters {
+		head.Clusters[i] = maskCluster(c, opt)
+	}
 	seen := map[*model.RuleMeta]bool{}
 	for i := range r.Groups {
 		if m := r.Groups[i].Rule; !seen[m] {

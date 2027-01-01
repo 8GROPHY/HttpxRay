@@ -1,6 +1,6 @@
 # Report formats
 
-All formats hold the same findings after filters. The text report shortens long
+All formats hold the same findings after filters. The text and HTML reports shorten long
 lists; the others are complete.
 
 ## JSON
@@ -44,6 +44,35 @@ scanned site.
 A summary, the 25 assets to look at first (at most three per domain), findings
 grouped by rule and domain, the largest clusters, and hints for the next scan.
 Control characters and terminal escape sequences from scanned pages are removed.
+
+## HTML
+
+`-oT report.html` writes one page for people. The sample scan in this repository gives
+this:
+
+<img src="../assets/html-report.png" width="760" alt="Summary section of the HTML report for a synthetic scan">
+
+| Section | Content |
+| --- | --- |
+| Summary | Key figures, key points in words, findings by severity, and the 12 assets to look at first |
+| Findings | Findings by category and severity, the distribution of scores, and every rule that matched with its meaning and next step |
+| Scan results | Status codes, kinds of response, how records became assets, how complete the httpx data is, and the largest groups of identical responses |
+| Targets | The largest domains, those with the most serious findings, and a table of all domains with hosts, assets, responses, findings and top score |
+| Technology | Technologies, categories, web servers, CDN or WAF coverage and ports, and a table of all technologies with versions |
+| Assets | Every asset with findings, with search, filters and the evidence for each finding |
+
+Select a domain, or "Show its assets" on a rule, to see only the assets behind it. The
+page follows the light or dark setting of your system, and it prints.
+
+- **Nothing is loaded.** Styles, script and data are inside the file, and a content
+  security policy blocks everything else. Addresses are text, not links, because browsers
+  may look up linked hosts on their own. Use the copy buttons.
+- **Scanned text stays text.** Titles and headers cannot add markup or script to the page.
+- **Large scans.** Figures and charts always count everything. The tables in the page stop
+  at the 10,000 highest-scoring assets, 20,000 domains and 5,000 technologies, and say so.
+  The JSON and CSV reports are complete.
+- **Without the inventory.** `-no-fingerprints` leaves out most of the technology section
+  and saves time and memory.
 
 ## Technology inventory
 

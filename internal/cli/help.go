@@ -14,7 +14,7 @@ var flagGroups = []struct {
 	names []string
 }{
 	{"Input", []string{"config", "input-format", "text-fields", "workers"}},
-	{"Output", []string{"o", "name", "format", "stdout", "max-per-group", "max-groups", "show-secrets", "q", "no-color", "fail-on"}},
+	{"Output", []string{"o", "oT", "name", "format", "stdout", "max-per-group", "max-groups", "show-secrets", "q", "no-color", "fail-on"}},
 	{"Scope: which records to analyse", []string{"domain", "exclude-domain", "status", "exclude-status", "class", "exclude-class"}},
 	{"Filters: which findings to report", []string{"severity", "min-severity", "min-confidence", "min-score", "category", "exclude-category", "tag", "exclude-tag", "rule", "exclude-rule"}},
 	{"Fingerprinting", []string{"fingerprint", "fingerprint-modules", "fingerprint-files", "no-fingerprints"}},

@@ -52,6 +52,7 @@ type Options struct {
 	MassClusterAssets int                    // clusters at least this big lower the score of their members
 	Catalogue         *fingerprint.Catalogue // nil skips the technology inventory
 	Modules           []string               // fingerprint modules to run, empty for all
+	Targets           bool                   // count assets, hosts and answers per domain
 	Progress          func(records int)
 }
 

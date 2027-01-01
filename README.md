@@ -59,7 +59,8 @@ the program is built without Go's networking packages, and
   otherwise uniform domains.
 - Merges duplicates across files and keeps the record with the most detail.
 - Severity, confidence and a 0-100 score, with filters for all of them.
-- Reports in JSON, JSONL, CSV and text. Secrets are masked by default.
+- Reports in JSON, JSONL, CSV and text, and a single-file HTML report with statistics
+  and charts. Secrets are masked by default.
 - Fast: a scan of about 400,000 records takes 5 to 7 seconds on a
   four-core desktop, using about 300 MB of memory. With the technology inventory
   it takes 15 to 25 seconds and about 800 MB.
@@ -87,6 +88,9 @@ httpxray scan.jsonl
 # Write report/httpxray.json, .jsonl, .csv and .txt, and the technology
 # inventory in report/fingerprints
 httpxray -o report scan.jsonl
+
+# Write an HTML report with statistics and charts
+httpxray -oT report.html scan.jsonl
 
 # Only ask what is running: technologies, versions, servers and ports
 httpxray -fingerprint scan.jsonl
@@ -126,6 +130,18 @@ httpxray inspect scan.jsonl
 # Fail a pipeline when something critical appears (exit code 3)
 httpxray -q -fail-on critical scan.jsonl
 ```
+
+## HTML report
+
+```sh
+httpxray -oT report.html scan.jsonl
+```
+
+<p align="center"><img src="assets/html-report.png" width="760" alt="HTML report for a synthetic scan: key figures, key points, findings by severity and the assets to look at first"></p>
+
+One file to open in a browser, print or share: a summary, charts of findings, responses,
+targets and technologies, and tables to search and sort. It loads nothing from the
+network. [Report formats](docs/output.md#html) describes every section.
 
 ## Fingerprinting
 
@@ -195,6 +211,7 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | Flag | Meaning |
 | --- | --- |
 | `-o DIRECTORY` | Write reports to this directory. |
+| `-oT FILE` | Write an HTML report with statistics and charts to this file, e.g. report.html. |
 | `-name NAME` | Base name of the report files (default httpxray). |
 | `-format FORMATS` | Report formats for `-o`: json,jsonl,csv,txt (default all). |
 | `-stdout FORMAT` | Print one report format instead of the text summary. |
@@ -238,7 +255,7 @@ The [command line reference](docs/cli.md) explains each one with an example.
 | `-fingerprint` | Only fingerprint the files: print the technology report, or write it with `-o`. |
 | `-fingerprint-modules MODULES` | Fingerprint modules to run: tech,server,rules,network,wordpress,cpe (default all). |
 | `-fingerprint-files FILES` | Add technology catalogue files or directories. |
-| `-no-fingerprints` | With `-o`, do not write the technology inventory. |
+| `-no-fingerprints` | Leave the technology inventory out of `-o` and `-oT`. |
 
 **Signatures and analysis**
 
